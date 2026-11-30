@@ -22,6 +22,8 @@ def is_listing_url(url):
         return True
     if host == 'bidcenter.com.cn' or host.endswith('.bidcenter.com.cn'):
         return bool(re.match(r'^/(?:zhaobiao/(?:agencies_|areanew_|zbkeyw-)|hotlist-|enterprise/|newssearch(?:yz|zb)-|datelist-)', path))
+    if host == 'yfbzb.com' or host.endswith('.yfbzb.com'):
+        return path.startswith(('/purchaser/', '/zbzt/'))
     if host == 'qianlima.com' or host.endswith('.qianlima.com'):
         return path.startswith('/gjxx/') or bool(re.fullmatch(r'/hot\d+/?', path))
     if host == 'jianyu360.cn' or host.endswith('.jianyu360.cn'):

@@ -50,15 +50,19 @@ def supplier_name(value):
 
 def awarded_suppliers(title,blocks,url,notice_type=None):
  contract='合同公告' in title or notice_type=='合同公告'
- explicit_result='结果公示' in title and any(re.search(r'成交结果信息|中标[（(]成交[）)]信息', b.get('text','')) for b in blocks)
- if not (contract or explicit_result or re.search(r'采购(?:项目)?结果公告',title) or re.search(r'(?:中标|成交).*?(?:公告|公示|结果|通知书)',title)) or re.search(r'候选|废标|终止|更正',title):return []
+ selected_result='中选结果' in title and any(re.search(r'中选机构名称\s*[:：|]',b.get('text','')) for b in blocks)
+ explicit_result='结果公示' in title and any(re.search(r'成交结果信息|中标[（(]成交[）)]信息|中标单位为\s*[:：]', b.get('text','')) for b in blocks)
+ if not (contract or selected_result or explicit_result or re.search(r'采购(?:项目)?结果公告',title) or re.search(r'(?:中标|成交).*?(?:公告|公示|结果|通知书)',title)) or re.search(r'候选|废标|终止|更正',title):return []
  out=[];seen=set();headers={}
  def add(value,b):
   name=supplier_name(value)
   if not name:return
-  if name not in seen:seen.add(name);out.append({'name':name,'role':'合同供应商' if contract else '中标单位','url':b.get('source_url',url),'locator':b.get('locator','document'),'text':b['text']})
+  if name not in seen:seen.add(name);out.append({'name':name,'role':'合同供应商' if contract else '中选机构' if selected_result else '中标单位','url':b.get('source_url',url),'locator':b.get('locator','document'),'text':b['text']})
  for bi,b in enumerate(blocks):
   line=b.get('text','');cells=[s.strip() for s in line.split('|')];key=(b.get('source_url',url),b.get('locator','').rsplit('/row:',1)[0])
+  if selected_result:
+   for m in re.finditer(r'中选机构名称\s*[:：|]\s*([^\n|；;，。,]{3,100})',line):add(m[1],b)
+  for m in re.finditer(r'中标单位为\s*[:：]\s*([^\n|；;，。,]{3,100})',line):add(m[1],b)
   if contract:
    for m in re.finditer(r'供应商\s*[（(]乙方[）)]\s*[:：]\s*([^\n|；;]{3,100})',line):add(m[1],b)
   for m in re.finditer(r'(?:供应商名称|中标(?:单位|人)(?:名称)?|成交(?:供应商|单位)(?:名称)?)\s*[:：]\s*([^\n|；;]{3,100})',line):add(m[1],b)

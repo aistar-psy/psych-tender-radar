@@ -61,7 +61,7 @@ def build(before_path,batch):
         output=[]
         for p in sorted(projects,key=lambda x:x.get('publishedAt') or '',reverse=True):
             values=[a.get('type','')+' '+format(float(a['value'])/10000,',.2f')+' 万元' for a in p.get('amounts',[]) if a.get('value') is not None]
-            suppliers=[w['name']+('（合同供应商）' if w.get('role')=='合同供应商' else '') for w in p.get('winners',[])]
+            suppliers=[w['name']+('（合同供应商）' if w.get('role')=='合同供应商' else '（中选机构）' if w.get('role')=='中选机构' else '') for w in p.get('winners',[])]
             out=['<a href="'+h(p['sourceUrl'])+'" target="_blank" rel="noopener">'+h(p['title'])+'</a>',h('分类待确认' if p.get('category')=='待核验' else p.get('category')),h(p.get('buyer')),h(' / '.join(dict.fromkeys(values)) or '未取得')+('<br><small>'+h(p.get('amountScope') or '金额口径待核验，不计入合计')+'</small>' if p.get('amountEligible') is False else ''),h(p.get('procurementTime',{}).get('value')),h(p.get('procurementTime',{}).get('label')),h('；'.join(suppliers)),h('、'.join(p.get('sourceNames',[]))),h('、'.join(p.get('matchedTerms',[]))),h('、'.join(p.get('matchPoints',[]))),h(p.get('publishedAt')),h(p.get('deadline')),h(p.get('openingAt')),h(p.get('acquisition',{}).get('label',p.get('sourceQuality')))]
             output.append('<tr>'+''.join('<td>'+x+'</td>' for x in out)+'</tr>')
         header=''.join('<th>'+x+'</th>' for x in ['项目名称 / 来源链接','分类','采购单位','金额','采购时间','时间口径','中标单位 / 合同供应商','数据来源','命中词','对位点','公告发布','响应截止','开标时间','正文状态'])

@@ -67,7 +67,7 @@ def _html(data, url, out):
         node.decompose()
     # A selector union returns the earliest DOM match, often a search widget.
     # Prefer explicit notice containers, then generic layout classes.
-    selectors=('#zbDiv','#article-content','.xwxq_contianer','article','.article','.detail-content','main','#zoom','#noticeArea','.epoint-article-content','.tender-content','#detailContentHtml','#content','.article-content','.vF_detail_content','.vT_detail_content','.TRS_Editor','.content')
+    selectors=('#m_main_body','#zbDiv','#article-content','.xwxq_contianer','article','.article','.detail-content','main','#zoom','#noticeArea','.epoint-article-content','.tender-content','#detailContentHtml','#content','.article-content','.vF_detail_content','.vT_detail_content','.TRS_Editor','.content')
     root=None; empty_root=None
     for selector in selectors:
         candidates=soup.select(selector)
@@ -80,7 +80,7 @@ def _html(data, url, out):
         if root is not None: break
     structured=root is not None
     if root is None: root=empty_root if empty_root is not None else (soup.body or soup)
-    headings=list(root.find_all(['h1','h2']))+list(soup.select('h1, h2.tc, .info-title, .article-title, .ewb-article-title, .xwxq_tittle'))
+    headings=list(root.find_all(['h1','h2']))+list(soup.select('h1, h2.tc, .info-title, .article-title, .ewb-article-title, .xwxq_tittle, .m_dycotent'))
     titles=[]
     for node in headings+([soup.title] if soup.title else []):
         value=node.get_text(' ',strip=True)
@@ -104,7 +104,7 @@ def _html(data, url, out):
                 value=candidate
                 if re.search(r'\d{4}[年./-]\d{1,2}[月./-]\d{1,2}',candidate): break
             _block(out,value,f'html/metadata:{i}','metadata')
-    for i,node in enumerate(soup.select('.conttime, .time, .titx, .publish-time, .xwxq_author, time'),1):
+    for i,node in enumerate(soup.select('.conttime, .time, .titx, .publish-time, .xwxq_author, .m_fenleit, time'),1):
         value=node.get_text(' ',strip=True)
         if node.name=='time' and node.get('datetime'): value='发布时间：'+node['datetime']
         if len(value)<=250 and re.search(r'\d{4}[年./-]\d{1,2}[月./-]\d{1,2}',value) and not re.search(r'服务|履约|部署|截止|开标|开启|响应|报名',value):

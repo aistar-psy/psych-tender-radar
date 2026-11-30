@@ -19,6 +19,8 @@ def _buyer(blocks,url):
         return len(value)>=2 and bool(re.search(r'[\u4e00-\u9fffA-Za-z]',value)) and not re.fullmatch(r'(?:采购项目名称|采购需求概况|名称|采购人信息)',value) and not re.search(r'QQ|服务群|联系电话',value,re.I)
     for index,block in enumerate(blocks):
         line=block['text']; candidates=[]; evidence_text=line
+        narrative=re.match(r'^([^，。；|\n]{2,60}医院)于20\d{2}年\d{1,2}月\d{1,2}日进行了(?:公开)?采购',line)
+        if narrative:candidates.append(narrative.group(1))
         if block.get('kind')=='table_row':
             key=(block.get('source_url',url),block.get('locator','').rsplit('/row:',1)[0])
             cells=[c.strip() for c in line.split('|')]
@@ -125,13 +127,17 @@ def analyze_document(doc: dict, url: str, now: str) -> dict:
     result['buyer'],result['buyer_evidence']=_buyer(blocks,url)
     notice_types=('更正公告','终止公告','废标公告','中标（成交）结果公告','成交结果公告','中标结果公告','成交公告','中标公告','中标公示','中标通知书','合同公告','采购意向','招标计划','竞争性磋商公告','竞争性谈判公告','询价公告','招标公告','招标通告','采购信息公告','采购公告','采购通告','采购公示')
     result['notice_type']=next((kind for source in (title,corpus) for kind in notice_types if kind in source),None)
-    if '结果公示' in title and not re.search(r'候选|废标|终止|更正',title) and re.search(r'成交结果信息|中标[（(]成交[）)]信息',corpus): result['notice_type']='成交结果公告'
+    if '结果公示' in title and not re.search(r'候选|废标|终止|更正',title) and re.search(r'成交结果信息|中标[（(]成交[）)]信息|中标单位为\s*[:：]',corpus): result['notice_type']='成交结果公告'
     if not result['notice_type'] and '采购项目结果公告' in title and not re.search(r'候选|废标|终止|更正',title) and re.search(r'成交供应商(?:名称)?\s*[:：]',corpus):
+        result['notice_type']='成交结果公告'
+    if '中选结果' in title and not re.search(r'候选|废标|终止|更正',title) and re.search(r'中选机构名称\s*[:：|]',corpus):
         result['notice_type']='成交结果公告'
     result['is_procurement']=bool(re.search(r'采购(?:信息)?公告|采购通告|采购公示|招标(?:公告|通告)|磋商公告|谈判公告|询价公告|采购意向|(?:成交|中标)(?:[（(]成交[）)])?(?:结果)?(?:公告|公示|明细)|中标通知书|合同公告|招标计划|采购项目|采购需求|采购预算|预算金额|项目编号|采购编号|招标编号',corpus))
     if re.search(r'更正公告|终止公告|废标公告',corpus) and re.search(r'响应|投标|采购|招标|供应商|成交|中标|磋商',corpus):
         result['is_procurement']=True
     if re.search(r'比选公告|遴选公告',corpus) and re.search(r'供应商|报价文件|采购|招标',corpus):
+        result['is_procurement']=True
+    if result['notice_type']=='成交结果公告' and re.search(r'结果公示|中选结果',title):
         result['is_procurement']=True
     result['procurement_hint']=result['is_procurement']
     result['content_status']=doc.get('content_status','available')
@@ -174,7 +180,7 @@ def analyze_document(doc: dict, url: str, now: str) -> dict:
     result['province']=next(iter(matched)) if len(matched)==1 else None
     if len(matched)>1: warnings.append('采购方地区证据冲突，省份待核验')
     result['deadline']=_dated(text,r'(?:(?:响应|投标)(?:\s*[（(]\s*响应\s*[）)])?\s*(?:截止\s*时间|截止\s*日期)|(?:提交|递交)(?:响应|投标)文件\s*[:：]?\s*(?:截止时间|截止日期)|(?:响应|投标)文件(?:提交|递交)\s*(?:截止时间|截止日期))',current.tzinfo,warnings)
-    amount_re=re.compile(r'(?P<label>预算金额(?:（亦是最高限价）)?|采购预算|项目预算|最高限价|最高投标限价|中标[（(]成交[）)]金额|成交金额|成交价|中标金额|中标价格|合同金额|预算)\s*(?:更正为|为)?\s*[:：|]?\s*(?:人民币)?\s*(?P<symbol>[¥￥]?)\s*(?P<value>\d[\d,]*(?:\.\d+)?)\s*(?P<unit_open>[（(])?\s*(?P<unit>亿元|万元|元)?(?(unit_open)\s*[）)])')
+    amount_re=re.compile(r'(?P<label>预算金额(?:（亦是最高限价）)?|采购预算|项目预算|最高限价|最高投标限价|中标[（(]成交[）)]金额|成交金额|成交价|中选金额|中标金额|中标价格|合同金额|预算)\s*(?:更正为|为)?\s*[:：|]?\s*(?:人民币)?\s*(?P<symbol>[¥￥]?)\s*(?P<value>\d[\d,]*(?:\.\d+)?)\s*(?P<unit_open>[（(])?\s*(?P<unit>亿元|万元|元)?(?(unit_open)\s*[）)])')
     total_price_sources = {
         b.get('source_url', url) for b in blocks
         if re.search(r'中标类型\s*[:：|]\s*总价中标', b['text'])
@@ -209,7 +215,7 @@ def analyze_document(doc: dict, url: str, now: str) -> dict:
             tail=amount_line[m.end():].lstrip()
             return bool(m['unit'] or m['symbol']) and not re.match(r'[/／每]',tail) and not (not m['unit'] and tail.startswith(('（','(')))
         matches=[m for m in amount_re.finditer(amount_line) if valid(m)]
-        if not matches and re.search(r'预算|限价|中标[（(]成交[）)]金额|成交金额|成交价|中标金额|中标价格|合同金额',line) and b.get('kind')!='table_row':
+        if not matches and re.search(r'预算|限价|中标[（(]成交[）)]金额|成交金额|成交价|中选金额|中标金额|中标价格|合同金额',line) and b.get('kind')!='table_row':
             for following in blocks[bi+1:bi+4]:
                 if following.get('source_url',url)!=b.get('source_url',url) or following.get('kind')=='table_row': break
                 amount_blocks.append(following)
@@ -224,13 +230,13 @@ def analyze_document(doc: dict, url: str, now: str) -> dict:
                 key=(kind,str(value),loc)
                 if key not in seen:
                     result['amounts'].append(dict(ev,text=amount_line,type=kind,value=float(value),currency='CNY',raw=m.group(0),source_locators=[item.get('locator','document') for item in amount_blocks])); seen.add(key)
-        if re.search(r'预算金额|采购预算|最高限价|中标[（(]成交[）)]金额|成交金额|成交价|中标金额',line) and re.search(r'¥|￥|人民币',line) and not amount_re.search(line):
+        if re.search(r'预算金额|采购预算|最高限价|中标[（(]成交[）)]金额|成交金额|成交价|中选金额|中标金额',line) and re.search(r'¥|￥|人民币',line) and not amount_re.search(line):
             warnings.append('金额待核验：'+loc+' '+line[:180])
         tabular_product=False
         if b.get('kind')=='table_row':
             table_key=(b.get('source_url',url),loc.rsplit('/row:',1)[0])
             cells=[c.strip() for c in line.split('|')]
-            monetary=[(i,c) for i,c in enumerate(cells) if re.search(r'预算(?:金额)?|最高限价|中标[（(]成交[）)]金额|成交金额|成交价|中标金额',c) and not re.search(r'\d',c)]
+            monetary=[(i,c) for i,c in enumerate(cells) if re.search(r'预算(?:金额)?|最高限价|中标[（(]成交[）)]金额|成交金额|成交价|中选金额|中标金额',c) and not re.search(r'\d',c)]
             if monetary:
                 amount_headers[table_key]=[(i,c,i+1 if i+1<len(cells) and cells[i+1] in ('单位','金额单位','币种单位') else None) for i,c in monetary]
             elif table_key in amount_headers:

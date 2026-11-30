@@ -7,7 +7,7 @@ Missing evidence is quarantined for review; it does not prove market absence.
 import re
 from .search_recipes import keyword_text
 
-VERSION = '2026-11-23.2'
+VERSION = '2026-11-30.2'
 TARGET = re.compile(
     r'心理|心育|精神卫生|精神健康|精神障碍|精神测评|抑郁|焦虑|孤独症|自闭症|多动症|'
     r'情绪(?:调节|识别|训练|管理|疏导|宣泄|问题|监测)|无感式情感分析|压力管理|危机干预|'
@@ -27,8 +27,10 @@ def purchase_context(text):
     text = re.sub(r'中心理(?=化|$)', '中心 理', text)
     text = re.sub(r'(?:急切|急躁|消费|从众|投机|侥幸)心理(?!\s*(?:测评|测试|评估|实验|研究|课程|教学|培训|咨询|辅导|学))|心理(?:价位|预期|准备)(?!\s*(?:测评|测试|评估|实验|研究|课程|教学|培训|咨询|辅导))', '', text)
     text = re.sub(r'(?:具备|具有|应有|拥有|强大|良好|较强|较好)(?:良好|强大|较强|较好)?的?(?:心理素质|情绪管理能力)(?!\s*(?:培训|课程|训练|提升))', '', text)
+    # A comma-separated general-library genre is not an identified mental-health subpackage.
+    text = re.sub(r'(?<=[、，])美育心理(?=[、，])', '', text)
     # Supplier identity alone says nothing about the purchased goods/services.
-    text = re.sub(r'(?:供应商(?:名称)?(?:\s*[（(]乙方[）)])?|中标单位|成交供应商)\s*[:：|]\s*[^\n|；;。，,:：]+', '', text)
+    text = re.sub(r'(?:供应商(?:名称)?(?:\s*[（(]乙方[）)])?|中标单位(?:为)?|中选机构名称|成交供应商)\s*[:：|]\s*[^\n|；;。，,:：]+', '', text)
     return text
 
 def assess_relevance(title, blocks, *, body_available):
@@ -46,7 +48,7 @@ def assess_relevance(title, blocks, *, body_available):
         normalized = '' if name_only else purchase_context(raw)
         if facility_purchase:
             normalized = re.sub(r'(?:精神心理|心理|精神)(?:科|门诊)|精神卫生中心', '', normalized)
-        supplier_next = bool(re.fullmatch(r'(?:供应商(?:名称)?(?:[（(]乙方[）)])?|中标单位|成交供应商)\s*[:：|]?\s*', raw))
+        supplier_next = bool(re.fullmatch(r'(?:供应商(?:名称)?(?:[（(]乙方[）)])?|中标单位(?:为)?|中选机构名称|成交供应商)\s*[:：|]?\s*', raw))
         previous_url = source_url
         match = TARGET.search(normalized)
         hotline = HOTLINE_TARGET.search(normalized)
