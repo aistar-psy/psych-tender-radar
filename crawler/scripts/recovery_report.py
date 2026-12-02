@@ -13,7 +13,8 @@ def read_snapshot(path):
 
 def selected(data,period):
     start,end=period['start'],period['end']
-    return [p for p in data.get('archiveProjects',[]) if any(start<=str(d)[:10]<=end for d in [p.get('publishedAt')]+[e.get('publishedAt') for e in p.get('events',[])] if d)]
+    from radar.intelligence import in_period
+    return [p for p in data.get('archiveProjects',[]) if in_period(p,start,end)]
 
 def metrics(rows):
     bodies=[p for p in rows if p.get('sourceQuality')=='正文已取得']
@@ -26,7 +27,7 @@ def amount_metrics(projects):
     for kind in ('预算','限价','成交','合同'):
         total=0;count=0
         for project in projects:
-            if project.get('sourceQuality')!='正文已取得' or project.get('amountEligible') is False:continue
+            if project.get('sourceQuality')!='正文已取得' or project.get('amountEligible') is False or project.get('intelligenceType') in ('待核线索','相邻需求','政策/应用观察'):continue
             values={float(a['value']) for a in project.get('amounts',[]) if a.get('type')==kind and a.get('value') is not None}
             if len(values)==1:total+=values.pop();count+=1
         totals[kind]={'yuan':total,'records':count}
@@ -60,10 +61,11 @@ def build(before_path,batch):
     def table(projects):
         output=[]
         for p in sorted(projects,key=lambda x:x.get('publishedAt') or '',reverse=True):
-            values=[a.get('type','')+' '+format(float(a['value'])/10000,',.2f')+' 万元' for a in p.get('amounts',[]) if a.get('value') is not None]
+            values=[a.get('type','')+' '+format(float(a['value'])/10000,',.2f')+' 万元' for a in (p.get('amounts')or p.get('reportedAmounts',[])) if a.get('value') is not None]
             suppliers=[w['name']+('（合同供应商）' if w.get('role')=='合同供应商' else '（中选机构）' if w.get('role')=='中选机构' else '') for w in p.get('winners',[])]
             out=['<a href="'+h(p['sourceUrl'])+'" target="_blank" rel="noopener">'+h(p['title'])+'</a>',h('分类待确认' if p.get('category')=='待核验' else p.get('category')),h(p.get('buyer')),h(' / '.join(dict.fromkeys(values)) or '未取得')+('<br><small>'+h(p.get('amountScope') or '金额口径待核验，不计入合计')+'</small>' if p.get('amountEligible') is False else ''),h(p.get('procurementTime',{}).get('value')),h(p.get('procurementTime',{}).get('label')),h('；'.join(suppliers)),h('、'.join(p.get('sourceNames',[]))),h('、'.join(p.get('matchedTerms',[]))),h('、'.join(p.get('matchPoints',[]))),h(p.get('publishedAt')),h(p.get('deadline')),h(p.get('openingAt')),h(p.get('acquisition',{}).get('label',p.get('sourceQuality')))]
-            output.append('<tr>'+''.join('<td>'+x+'</td>' for x in out)+'</tr>')
+            out[0]+='<br><small>'+h(p.get('intelligenceType') or ('心理采购' if p.get('sourceQuality')=='正文已取得' else '待核线索'))+' · 首次发现 '+h(p.get('firstDiscoveredAt'))+'</small>'
+            output.append('<tr data-signal="'+h(p.get('intelligenceType') or ('心理采购' if p.get('sourceQuality')=='正文已取得' else '待核线索'))+'">'+''.join('<td>'+x+'</td>' for x in out)+'</tr>')
         header=''.join('<th>'+x+'</th>' for x in ['项目名称 / 来源链接','分类','采购单位','金额','采购时间','时间口径','中标单位 / 合同供应商','数据来源','命中词','对位点','公告发布','响应截止','开标时间','正文状态'])
         return '<div class="scroll"><table><thead><tr>'+header+'</tr></thead><tbody>'+''.join(output)+'</tbody></table></div>'
     money_table='<table><tr><th>金额口径</th><th>可汇总样本金额</th><th>记录数</th></tr>'+''.join('<tr><td>'+h(k)+'</td><td>'+format(v['yuan']/10000,',.2f')+' 万元</td><td>'+str(v['records'])+'</td></tr>' for k,v in week_amounts.items())+'</table><p>金额仅汇总已取得正文、口径明确且未被更正或批次意向排除的记录。各口径不可相加，不代表本周市场总额。</p>'
@@ -85,6 +87,9 @@ def build(before_path,batch):
     if relevance:
         review_rows=''.join('<tr><td><a href="'+h(p['sourceUrl'])+'" target="_blank" rel="noopener">'+h(p['title'])+'</a></td><td>'+h(p['reason'])+'</td></tr>' for p in relevance.get('reviewRows',[]))
         section='<h2>心理采购相关性复核</h2><p>规则版本 '+h(relevance['ruleVersion'])+'。本次从年度项目列表移出 '+str(relevance['annualRemoved'])+' 条、全时段归档移出 '+str(relevance['archiveRemoved'])+' 条缺少心理用途证据的记录；历史运行列表同步校正。原始证据及待复核记录保留，移出量不计为补抓成功。</p><p>'+h(relevance['method'])+'。'+h(relevance['limitation'])+'</p><p>房屋租赁中的“急切心理”、文化展演中的“以文润心”、跨词“核心理念”以及供应商名称，均不能单独证明采购的是心理产品或服务。真实心理子包及有明确心理用途的润心服务继续保留。</p><details><summary>查看移出项目列表的待复核记录</summary><div class="scroll"><table><thead><tr><th>原公告</th><th>移出原因</th></tr></thead><tbody>'+review_rows+'</tbody></table></div></details>'
+        if relevance.get('builtAt')!=after['builtAt']:
+            section=section.replace('本次从年度项目列表移出','最近一次审计（'+h(relevance.get('builtAt'))+'）从当时年度项目列表移出')
+            section=section.replace('<h2>心理采购相关性复核</h2>','<h2>历史相关性复核参考</h2>')
         page=page.replace('<h2>补抓前后</h2>',section+'<h2>补抓前后</h2>')
         result['relevanceAudit']=relevance
         (directory/'result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
@@ -113,6 +118,12 @@ def build(before_path,batch):
         return '<header class="report-nav"><nav class="report-nav-inner" aria-label="主导航"><a class="report-brand" href="index.html#overview" aria-label="心育采购观察首页">心育采购观察</a><div class="report-links">'+''.join('<a href="'+url+'"'+(' aria-current="page"' if key==active else '')+'>'+label+'</a>' for key,url,label in links)+'</div></nav></header>'
     page=page.replace('</style>','</style><style>'+module_css+'</style>')
     page=page.replace('<main><a href="index.html">← 返回情报工作台</a>',navigation('report')+'<main>')
+    if after.get('intelligencePolicy'):
+        types=collections.Counter(p.get('intelligenceType') or ('心理采购' if p.get('sourceQuality')=='正文已取得' else '待核线索') for p in week)
+        policy='<h2>本周情报纳入口径</h2><p>待核转载、相邻需求、政策/应用观察及已过截止记录均保留；按公告事件或首次发现/重要更新进入本周。发现日期不冒充发布日期，重复巡检不重复算新增。</p><p>'+ '；'.join(h(k)+' '+str(v)+' 条' for k,v in types.items())+'</p><p>情报条数不等于独立市场项目数；待核与相邻金额不计已核实心理金额。当前数量含本轮历史补录，不能全部称作本周新发布采购。</p>'
+        page=page.replace('<h2>本周市场概况</h2>',policy+'<h2>本周市场概况</h2>')
+        result['intelligencePolicy']=after['intelligencePolicy'];result['weekIntelligenceTypes']=dict(types)
+        (directory/'result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
     (public_dir(ROOT)/'recovery-report.html').write_text(page)
     def options(field):
         values=sorted({value for project in annual for value in project.get(field,[])})
@@ -120,10 +131,10 @@ def build(before_path,batch):
     annual_table=table(annual)
     summary=''.join('<div><span>'+label+'</span><strong>'+format(am[key],',')+'</strong></div>' for label,key in [('项目及线索','records'),('正文已取得','body_obtained'),('教育类','education'),('正文待补','body_pending')])
     annual_script="""const rows=Array.from(document.querySelectorAll('#annual tbody tr'));
-const search=document.querySelector('#search'),keyword=document.querySelector('#annual-keyword'),point=document.querySelector('#annual-point');
-function filter(){const query=search.value.trim().toLocaleLowerCase();let shown=0;rows.forEach(row=>{const matches=(!query||row.textContent.toLocaleLowerCase().includes(query))&&(!keyword.value||row.cells[8].textContent.split('、').includes(keyword.value))&&(!point.value||row.cells[9].textContent.split('、').includes(point.value));row.hidden=!matches;if(matches)shown++});document.querySelector('#result-count').textContent='显示 '+shown.toLocaleString()+' / '+rows.length.toLocaleString()+' 条';document.querySelector('#no-results').hidden=shown!==0}
-search.addEventListener('input',filter);keyword.addEventListener('change',filter);point.addEventListener('change',filter);document.querySelector('#reset-filters').addEventListener('click',()=>{search.value='';keyword.value='';point.value='';filter();search.focus()});filter();"""
-    annual_page='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>近一年项目与线索明细 · 心育采购观察</title><style>'+css+module_css+'</style>'+navigation('annual')+'<main><div class="annual-intro"><div class="eyebrow">ANNUAL PROJECTS / 年度项目库</div><h1>近一年项目与线索明细</h1><p class="muted">'+h(after['yearRange']['start'])+' — '+h(after['yearRange']['end'])+' · 数据更新 '+h(after['builtAt'])+'</p></div><div class="annual-summary">'+summary+'</div><div class="annual-tools" role="search" aria-label="年度项目筛选"><input id="search" type="search" aria-label="搜索年度明细" placeholder="搜索项目名称、采购单位、中标单位或命中词"><select id="annual-keyword" aria-label="命中词"><option value="">全部命中词</option>'+options('matchedTerms')+'</select><select id="annual-point" aria-label="对位点"><option value="">全部对位点</option>'+options('matchPoints')+'</select><button type="button" id="reset-filters">重置筛选</button></div><div class="annual-caption"><p id="result-count" role="status" aria-live="polite">共 '+str(len(annual))+' 条记录</p><p>按公告发布日期排序 · 左右滑动查看完整字段</p></div><div id="annual" class="annual-table">'+annual_table+'</div><p id="no-results" class="no-results" hidden>未找到符合条件的项目，请调整或重置筛选。</p><p class="muted">记录包括已取得正文的项目和待补线索；金额、时间及供应商以各自来源公告为准。完整正文和附件可在<a href="index.html#projects">项目库</a>查阅。</p></main><script>'+annual_script+'</script></html>'
+const search=document.querySelector('#search'),keyword=document.querySelector('#annual-keyword'),point=document.querySelector('#annual-point'),signal=document.querySelector('#annual-signal');
+function filter(){const query=search.value.trim().toLocaleLowerCase();let shown=0;rows.forEach(row=>{const matches=(!signal.value||row.dataset.signal===signal.value)&&(!query||row.textContent.toLocaleLowerCase().includes(query))&&(!keyword.value||row.cells[8].textContent.split('、').includes(keyword.value))&&(!point.value||row.cells[9].textContent.split('、').includes(point.value));row.hidden=!matches;if(matches)shown++});document.querySelector('#result-count').textContent='显示 '+shown.toLocaleString()+' / '+rows.length.toLocaleString()+' 条';document.querySelector('#no-results').hidden=shown!==0}
+search.addEventListener('input',filter);keyword.addEventListener('change',filter);point.addEventListener('change',filter);signal.addEventListener('change',filter);document.querySelector('#reset-filters').addEventListener('click',()=>{search.value='';keyword.value='';point.value='';signal.value='';filter();search.focus()});filter();"""
+    annual_page='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>近一年项目与线索明细 · 心育采购观察</title><style>'+css+module_css+'</style>'+navigation('annual')+'<main><div class="annual-intro"><div class="eyebrow">ANNUAL PROJECTS / 年度项目库</div><h1>近一年项目与线索明细</h1><p class="muted">'+h(after['yearRange']['start'])+' — '+h(after['yearRange']['end'])+' · 数据更新 '+h(after['builtAt'])+'</p></div><div class="annual-summary">'+summary+'</div><div class="annual-tools" role="search" aria-label="年度项目筛选"><input id="search" type="search" aria-label="搜索年度明细" placeholder="搜索项目名称、采购单位、中标单位或命中词"><select id="annual-signal" aria-label="情报类型"><option value="">全部情报类型</option><option>心理采购</option><option>待核线索</option><option>相邻需求</option><option>政策/应用观察</option></select><select id="annual-keyword" aria-label="命中词"><option value="">全部命中词</option>'+options('matchedTerms')+'</select><select id="annual-point" aria-label="对位点"><option value="">全部对位点</option>'+options('matchPoints')+'</select><button type="button" id="reset-filters">重置筛选</button></div><div class="annual-caption"><p id="result-count" role="status" aria-live="polite">共 '+str(len(annual))+' 条记录</p><p>含公告日期及发现/更新日期 · 左右滑动查看完整字段</p></div><div id="annual" class="annual-table">'+annual_table+'</div><p id="no-results" class="no-results" hidden>未找到符合条件的项目，请调整或重置筛选。</p><p class="muted">记录包括心理采购、待核转载、相邻需求、政策/应用观察及已截止事项；金额、时间及供应商以各自来源公告为准。完整正文和附件可在<a href="index.html#projects">项目库</a>查阅。</p></main><script>'+annual_script+'</script></html>'
     (public_dir(ROOT)/'annual-projects.html').write_text(annual_page)
     lines=['# 正文补抓与市场周报','',f"生成时间：{after['builtAt']}",'',f"年度窗口：{after['yearRange']['start']} — {after['yearRange']['end']}",'','|指标|修复前|修复后|','|---|---:|---:|']
     for label,key in [('项目及线索记录','records'),('正文已取得','body_obtained'),('正文待补','body_pending'),('教育类','education'),('采购单位','buyers'),('有供应商记录','with_supplier')]:lines.append(f'|{label}|{bm[key]}|{am[key]}|')

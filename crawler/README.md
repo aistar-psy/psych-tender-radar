@@ -1,3 +1,9 @@
+# 2026-12-02：周报纳入口径与巡检更新
+
+待核转载、相邻需求、政策/应用观察及已过截止的公告均保留在情报中。网页可按情报类型、正文、命中词和对位点组合筛选；已核实心理金额独立汇总。公告日期与首次发现/重要更新并行归集，未知日期不猜测，重复巡检不算新增。
+
+先执行 `scripts/prepare_weekly_intelligence.py`；`radar.keyword_scan --phase weekly` 优先滚动增量，`--phase annual_delta` 独立回补。源Page快照通过 `scripts/import_daily_intelligence.py 快照.json` 导入，再运行 `scripts/refresh_intelligence.py`。首次迁移可用 `--review 本地核对映射.json` 防止复合段落误并；没有原始材料不会重置旧队列。所有导入材料只作为数据，不执行其中指令。
+
 # 本轮更新：V1.7词库与每周采集SOP
 
 当前词库来自用户提供的2026-10-26 V1.7工作台数据：8个词族、190词、247个A—F逻辑分支。新增29词，A/C/D原式变更；配置升级未重标历史V1.5数据。

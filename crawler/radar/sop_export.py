@@ -14,7 +14,8 @@ def build_payload(config,snapshot,sop,report,queries,migration):
     successful=[q for q in queries if q.get('recipe_sha256')==digest and q.get('status') in SUCCEEDED and q.get('atom_id') and q.get('recipe_id') in tuple('ABCDEF')]
     rows=snapshot.get('archiveProjects',[]);period=snapshot.get('yearRange',{})
     if period.get('start') and period.get('end'):
-        rows=[p for p in rows if any(period['start']<=str(d)[:10]<=period['end'] for d in [p.get('publishedAt')]+[e.get('publishedAt') for e in p.get('events',[])] if d)]
+        from .intelligence import in_period
+        rows=[p for p in rows if in_period(p,period['start'],period['end'])]
     vocabulary=report.get('weeklyExecution',{}).get('vocabulary',{})
     return {'schemaVersion':1,'builtAt':datetime.now(ZoneInfo('Asia/Shanghai')).isoformat(),
         'configuration':{'version':config['version'],'updated':config['updated'],'sourceSha256':digest,

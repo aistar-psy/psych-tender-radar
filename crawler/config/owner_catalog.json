@@ -427,5 +427,226 @@
     "provenance_url": "https://www.aiit.edu.cn/info/178795",
     "access_status": "unprobed",
     "discovery_mode": "pending"
+  },
+  {
+    "id": "owner-6009a6308a4a",
+    "name": "czzx.ecust.edu.cn（公开采购发布源）",
+    "url": "https://czzx.ecust.edu.cn/ejdwcggg/8939.chtml",
+    "domains": [
+      "czzx.ecust.edu.cn"
+    ],
+    "region": "待核",
+    "tier": "采购单位/地市公开来源",
+    "provenance_url": "https://czzx.ecust.edu.cn/ejdwcggg/8939.chtml",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links"
+  },
+  {
+    "id": "owner-dc684ebfc7fc",
+    "name": "www.hncu.edu.cn（公开采购发布源）",
+    "url": "https://www.hncu.edu.cn/xztb/info/1038/6499.htm",
+    "domains": [
+      "www.hncu.edu.cn"
+    ],
+    "region": "待核",
+    "tier": "采购单位/地市公开来源",
+    "provenance_url": "https://www.hncu.edu.cn/xztb/info/1038/6499.htm",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links"
+  },
+  {
+    "id": "owner-7faff67e154c",
+    "name": "ggzy.lyg.gov.cn（公开采购发布源）",
+    "url": "https://ggzy.lyg.gov.cn/lygweb/jyxx/001004/001004001/20261125/18d078a6-834c-4434-bee4-112f93596fbe.html",
+    "domains": [
+      "ggzy.lyg.gov.cn"
+    ],
+    "region": "待核",
+    "tier": "采购单位/地市公开来源",
+    "provenance_url": "https://ggzy.lyg.gov.cn/lygweb/jyxx/001004/001004001/20261125/18d078a6-834c-4434-bee4-112f93596fbe.html",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links"
+  },
+  {
+    "id": "owner-efef395ba22f",
+    "name": "czju.suzhou.gov.cn（公开采购发布源）",
+    "url": "https://czju.suzhou.gov.cn/zfcg/html/project/205c39b4f8b04a4a91a2b2ef5fb9c4f6.shtml",
+    "domains": [
+      "czju.suzhou.gov.cn"
+    ],
+    "region": "待核",
+    "tier": "采购单位/地市公开来源",
+    "provenance_url": "https://czju.suzhou.gov.cn/zfcg/html/project/205c39b4f8b04a4a91a2b2ef5fb9c4f6.shtml",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links"
+  },
+  {
+    "id": "owner-c46dae65a73a",
+    "name": "www.zjg.gov.cn（公开采购发布源）",
+    "url": "https://www.zjg.gov.cn/zjgszwz/zbgs01bngkvrgepkgkb/202611/9e8be37de44042db89a3f6cfac6bf002.shtml",
+    "domains": [
+      "www.zjg.gov.cn"
+    ],
+    "region": "待核",
+    "tier": "采购单位/地市公开来源",
+    "provenance_url": "https://www.zjg.gov.cn/zjgszwz/zbgs01bngkvrgepkgkb/202611/9e8be37de44042db89a3f6cfac6bf002.shtml",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links"
+  },
+  {
+    "id": "owner-7067a6d5016d",
+    "name": "www.glmu.edu.cn（公开采购发布源）",
+    "url": "https://www.glmu.edu.cn/swjsxy/info/1173/3148.htm",
+    "domains": [
+      "www.glmu.edu.cn"
+    ],
+    "region": "待核",
+    "tier": "采购单位/地市公开来源",
+    "provenance_url": "https://www.glmu.edu.cn/swjsxy/info/1173/3148.htm",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links"
+  },
+  {
+    "id": "owner-c788f254013b",
+    "name": "huma.gov.cn（公开采购发布源）",
+    "url": "https://huma.gov.cn/huma/c100619/202611/c13_349310.shtml",
+    "domains": [
+      "huma.gov.cn"
+    ],
+    "region": "待核",
+    "tier": "采购单位/地市公开来源",
+    "provenance_url": "https://huma.gov.cn/huma/c100619/202611/c13_349310.shtml",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links"
+  },
+  {
+    "id": "owner-84713cceee90",
+    "name": "www.ggzyzx.jl.gov.cn（公开采购发布源）",
+    "url": "https://www.ggzyzx.jl.gov.cn/jyxx/zfcg/bggg/202611/t20261118_3687115.html",
+    "domains": [
+      "www.ggzyzx.jl.gov.cn"
+    ],
+    "region": "待核",
+    "tier": "采购单位/地市公开来源",
+    "provenance_url": "https://www.ggzyzx.jl.gov.cn/jyxx/zfcg/bggg/202611/t20261118_3687115.html",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links"
+  },
+  {
+    "id": "owner-45a662aae0f0",
+    "name": "zhaobiao.sufe.edu.cn（公开采购发布源）",
+    "url": "https://zhaobiao.sufe.edu.cn/30/01/c20296a274433/page.htm",
+    "domains": [
+      "zhaobiao.sufe.edu.cn"
+    ],
+    "region": "待核",
+    "tier": "采购单位/地市公开来源",
+    "provenance_url": "https://zhaobiao.sufe.edu.cn/30/01/c20296a274433/page.htm",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links"
+  },
+  {
+    "id": "owner-212d247373c0",
+    "name": "www.nwu.edu.cn（公开采购发布源）",
+    "url": "https://www.nwu.edu.cn/info/1085/22970.htm",
+    "domains": [
+      "www.nwu.edu.cn"
+    ],
+    "region": "待核",
+    "tier": "采购单位/地市公开来源",
+    "provenance_url": "https://www.nwu.edu.cn/info/1085/22970.htm",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links"
+  },
+  {
+    "id": "owner-bfed0fdd67e0",
+    "name": "ggzy.longyan.gov.cn（公开采购发布源）",
+    "url": "https://ggzy.longyan.gov.cn/lyztb/zqcg/008004/008004001/008004001003/20260928/e423740a-7c8d-494c-b40f-12a427faf708.html",
+    "domains": [
+      "ggzy.longyan.gov.cn"
+    ],
+    "region": "待核",
+    "tier": "采购单位/地市公开来源",
+    "provenance_url": "https://ggzy.longyan.gov.cn/lyztb/zqcg/008004/008004001/008004001003/20260928/e423740a-7c8d-494c-b40f-12a427faf708.html",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links"
+  },
+  {
+    "id": "owner-3f0af356c862",
+    "name": "www.yuxi.gov.cn（公开采购发布源）",
+    "url": "https://www.yuxi.gov.cn/yxs/ztb/20261120/1690148.html",
+    "domains": [
+      "www.yuxi.gov.cn"
+    ],
+    "region": "待核",
+    "tier": "采购单位/地市公开来源",
+    "provenance_url": "https://www.yuxi.gov.cn/yxs/ztb/20261120/1690148.html",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links"
+  },
+  {
+    "id": "owner-db66e5d5ac62",
+    "name": "zfcg.changzhou.gov.cn（公开采购发布源）",
+    "url": "https://zfcg.changzhou.gov.cn/html/ns/zfjzcg_zbgg/563363053172347.html",
+    "domains": [
+      "zfcg.changzhou.gov.cn"
+    ],
+    "region": "待核",
+    "tier": "采购单位/地市公开来源",
+    "provenance_url": "https://zfcg.changzhou.gov.cn/html/ns/zfjzcg_zbgg/563363053172347.html",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links"
+  },
+  {
+    "id": "owner-e4492db185cf",
+    "name": "ggzy.xjyl.gov.cn（公开采购发布源）",
+    "url": "https://ggzy.xjyl.gov.cn/jyxx/001001/001001001/20261126/904378a4-7b82-4208-8d1d-60bab56db5f2.html",
+    "domains": [
+      "ggzy.xjyl.gov.cn"
+    ],
+    "region": "待核",
+    "tier": "采购单位/地市公开来源",
+    "provenance_url": "https://ggzy.xjyl.gov.cn/jyxx/001001/001001001/20261126/904378a4-7b82-4208-8d1d-60bab56db5f2.html",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links"
+  },
+  {
+    "id": "owner-d82c5bb30c57",
+    "name": "bhsy.buaa.edu.cn（公开采购发布源）",
+    "url": "https://bhsy.buaa.edu.cn/info/1060/1475.htm",
+    "domains": [
+      "bhsy.buaa.edu.cn"
+    ],
+    "region": "待核",
+    "tier": "采购单位/地市公开来源",
+    "provenance_url": "https://bhsy.buaa.edu.cn/info/1060/1475.htm",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links"
+  },
+  {
+    "id": "owner-14854334230a",
+    "name": "www.szvtc.edu.cn（公开采购发布源）",
+    "url": "https://www.szvtc.edu.cn/info/1117/4492.htm",
+    "domains": [
+      "www.szvtc.edu.cn"
+    ],
+    "region": "待核",
+    "tier": "采购单位/地市公开来源",
+    "provenance_url": "https://www.szvtc.edu.cn/info/1117/4492.htm",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links"
+  },
+  {
+    "id": "owner-8c298539cce0",
+    "name": "zb.ccnu.edu.cn（公开采购发布源）",
+    "url": "https://zb.ccnu.edu.cn/portal/documentView.do?id=4073965&method=view",
+    "domains": [
+      "zb.ccnu.edu.cn"
+    ],
+    "region": "待核",
+    "tier": "采购单位/地市公开来源",
+    "provenance_url": "https://zb.ccnu.edu.cn/portal/documentView.do?id=4073965&method=view",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links"
   }
 ]

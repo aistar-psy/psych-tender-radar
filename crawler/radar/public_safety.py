@@ -49,12 +49,13 @@ def public_project_exclusion(project):
     except ValueError:
         return 'source_link_pending'
     from .candidate_urls import is_listing_url
-    if is_listing_url(url): return 'source_directory'
+    observation=project.get('intelligenceProvenance')=='curated_daily_public_links' and project.get('intelligenceType') in ('待核线索','相邻需求','政策/应用观察') and bool(project.get('scopeReason'))
+    if is_listing_url(url) and not observation: return 'source_directory'
     title=project.get('title') or ''
     if re.search(r'政策通报.*申报项目汇总', title):
         return 'non_procurement_policy_roundup'
     if '新闻发布会' in title and not re.search('采购|招标|磋商|竞价|成交|中标',title):
         return 'non_procurement_news'
-    if project.get('relevance',{}).get('status')=='review_required':
+    if project.get('relevance',{}).get('status')=='review_required' and not observation:
         return 'psychology_evidence_missing'
     return None

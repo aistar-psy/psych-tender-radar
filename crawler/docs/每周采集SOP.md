@@ -1,6 +1,6 @@
 # 心理健康教育采购雷达 · 每周采集SOP
 
-规范版本：SOP-2.0；当前词库：V1.7；更新：2026-10-26。
+规范版本：SOP-2.1；当前词库：V1.7；更新：2026-10-26。
 
 SOP是操作规范。浏览器中的人工复核不是机器执行回执；配置升级不表示历史数据已按新版回补。
 
@@ -17,6 +17,8 @@ SOP是操作规范。浏览器中的人工复核不是机器执行回执；配�
 - 比对版本、更新日期和SHA256；旧任务包不能覆盖新版配置。
 - 分别建立最近完整周、本周截至采集日和近一年窗口；周增量增加滚动重查，覆盖迟发或迟收录公告。
 - 全国基础发现、重点地区深抓和B端公开采购分别登记；政策、新闻、名录不进入市场项目数。
+- 待核转载、相邻需求、上期截止后新增及已过报名/投标截止的公告均纳入情报；保留各自核验和机会状态。
+- 除公告日期外，按本雷达首次发现或重要更新归集当周；发布日期未知保持为空，重复巡检不重复计新增。
 
 产物：批次ID、北京时间窗口、词库SHA、来源清单、年度与增量计划。
 
@@ -29,17 +31,20 @@ SOP是操作规范。浏览器中的人工复核不是机器执行回执；配�
 ```sh
 ./run.sh plan
 .venv/bin/python scripts/prepare_sop_plans.py
+.venv/bin/python scripts/prepare_weekly_intelligence.py
 ```
 
 ## 多源检索与分页
 
 输入：当前A—F完整原式、站内适配器、官方平台、商业聚合、采购单位官网和独立母包宽种子。
 
+- 先执行14天滚动周增量192条预算，再执行地区跨域原式补查32条、相邻发现32条；年度差异96条使用独立游标和预算，不挤占周增量。单分支仅算其本身，原式与字段范围仍逐项验收。
 - 原式按网站、逻辑分支轮转执行；标题/全文字段范围不能丢失。记录分支ID、SHA、日期、页码、报告总数、重复页和停止原因。
 - 搜索引擎只补发现，结果没有收录不等于网站无项目；首页HTTP200不等于结果区加载完成。
 - 保留原串C；另用母包词发现标题未写心理的大标，取得正文和附件后判断心理子包。每个来源同时只跑一个进程。
 - 聚合站公开分页上限、登录、会员、验证或加载失败均保留缺口；不把可见前500条当全部结果。
 - 正常浏览器脚本需按README准备Node、Playwright和Chrome；PLAYWRIGHT_MODULE使用实际安装位置。江西TLS兼容错误转正常官网浏览器，不关闭证书校验。
+- 每日巡检源Page通过连接器读取快照并导入，作为交叉发现通道；保留来源、观察日期、相同项目的不同公告阶段，不把日报摘要当公告正文。
 
 产物：候选URL、真实标题、日期证据；逐站原式及分页日志，下一页断点。
 
@@ -51,13 +56,14 @@ SOP是操作规范。浏览器中的人工复核不是机器执行回执；配�
 
 ```sh
 .venv/bin/python -m radar.source_scan --max-pages 8 --workers 4 --timeout 10
-.venv/bin/python -m radar.keyword_scan --max-queries 192 --max-pages 3
+.venv/bin/python -m radar.keyword_scan --phase weekly --max-queries 192 --max-pages 3
 .venv/bin/python -m radar.native_search --source ggzy-jiangxi --max-pages 80 --resume
 .venv/bin/python -m radar.native_search --source ggzy-shaanxi --max-pages 80 --resume
 .venv/bin/python scripts/prepare_browser_plans.py
 PLAYWRIGHT_MODULE=playwright node scripts/cq_browser_search.cjs
 PLAYWRIGHT_MODULE=playwright node scripts/jianyu_browser_search.cjs
 .venv/bin/python scripts/prepare_native_backfill.py
+.venv/bin/python -m radar.keyword_scan --phase annual_delta --max-queries 96 --max-pages 3
 ```
 
 ## 正文、附件与源头取证
@@ -68,6 +74,7 @@ PLAYWRIGHT_MODULE=playwright node scripts/jianyu_browser_search.cjs
 - 下载成功后检查采购正文是否有效；动态壳、会员摘要、掩码、验证码页不能算详细正文。
 - 保留原始响应、SHA256、读取时间、正文和产品参数所在段落/表格/页码；去除推荐导航。
 - 本机失败可用已授权云端公开GET补抓；附件独立批次，扫描件单列需OCR，登录/付费内容停止并记录。
+- 同一项目页包含意向、招标、结果等多个阶段时逐段核验；未拆分前保留汇聚页和待核状态，不混用日期、金额、中标单位。
 
 产物：正文与附件证据、真实源头关系、正文状态、失败原因及下一步。
 
@@ -92,6 +99,7 @@ PLAYWRIGHT_MODULE=playwright node scripts/jianyu_browser_search.cjs
 - 按实际采购对象与用途分教育核心、教育相关、其他心理、非目标；学校或医院名称不是唯一分类证据。采购主体G/B性质另记，未知保留未知。
 - 标题、正文和附件中的命中词/对位点关联证据；宽词如沙盘、健康画像只作线索，结合实际内容复核。
 - 项目与公告分层；同项目招标、更正、结果、合同和重招保留各自事件。编号、项目名、主体与来源相互验证，防止误并。
+- 心理采购、待核线索、相邻需求及政策/应用观察分开展示；未核及相邻不能因无正文而消失，也不能冒充已核实心理采购或计入已核实心理金额。明确无关文化口号与供应商名称误命中仍排除。
 
 产物：项目记录、各阶段公告、分类依据、命中词/对位点和排除原因。
 
@@ -122,6 +130,7 @@ PLAYWRIGHT_MODULE=playwright node scripts/jianyu_browser_search.cjs
 - 项目库包含项目名称、编号、采购人和身份、中标/合同供应商、各类时间与金额、来源、命中词/对位点、正文状态及原始公告超链接。
 - 验证组合筛选、详情正文真实加载、原文新标签页、年度与首页往返及移动端。
 - 仅发布筛选后的公开文本和源码；不发布原始用户材料、完整浏览器响应、凭据或本地路径。推送后核对Pages工作流、线上builtAt和关键正文文件。
+- 验证情报类型筛选；年度和当周均保留日期未知但有首次发现时间的线索。公开事实与正文发布，源Page快照和完整日报材料只保存在本地。
 
 产物：周报、年度明细、项目库、逐站覆盖情况、发布提交和线上验收回执。
 
@@ -135,6 +144,7 @@ PLAYWRIGHT_MODULE=playwright node scripts/jianyu_browser_search.cjs
 .venv/bin/python -m unittest discover -s tests -v
 .venv/bin/python -m radar.web_export
 .venv/bin/python -m radar.sop_export
+.venv/bin/python scripts/refresh_intelligence.py
 ```
 
 ## 失败续抓与执行验收
@@ -188,3 +198,8 @@ PLAYWRIGHT_MODULE=playwright node scripts/jianyu_browser_search.cjs
 - 对位点
 - 正文与附件状态
 - 来源原文链接
+- 情报类型与纳入原因
+- 首次发现日期
+- 重要更新/巡检变更日期
+- 最近观察日期
+- 原始公告/转载/索引来源及核验状态

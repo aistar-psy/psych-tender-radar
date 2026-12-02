@@ -325,6 +325,12 @@ def export(out=None,run_dirs=None):
     from .source_matrix import matrix,query_logs
     data['sourceCoverage']=matrix(list(archive.values()),candidates)
     data['archiveCoverage']['queries']=len(query_logs())
+    watchlist=ROOT/'data/intelligence/watchlist.json'
+    if watchlist.exists():
+        from .intelligence import integrate
+        from .intelligence_evidence import collect
+        seeds=json.loads(watchlist.read_text())
+        integrate(data,seeds,collect(ROOT,seeds,data.get('archiveProjects',[])),out,data['builtAt'])
     referenced={ref['path'] for p in data['archiveProjects']+[p for r in runs for p in r['projects']] for ref in p.get('fullTexts',[])}
     for old in (out/'bodies').glob('*.json'):
         if re.fullmatch(r'[a-f0-9]{64}\.json',old.name) and 'bodies/'+old.name not in referenced:old.unlink()

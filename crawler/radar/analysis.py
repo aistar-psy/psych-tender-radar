@@ -41,7 +41,7 @@ def _buyer(blocks,url):
             for following in blocks[index+1:index+4]:
                 if following.get('source_url',url)!=block.get('source_url',url) or re.search(r'采购代理',following['text']): break
                 section+='\n'+following['text']
-            match=re.search(r'采购人信息\s*名\s*称\s*[:：|]\s*([^\n|；;]{2,100})',section)
+            match=re.search(r'采购人信息\s*(?:单位)?名\s*称\s*[:：|]\s*([^\n|；;]{2,100})',section)
             if match:
                 candidates.append(match.group(1).strip())
                 evidence_text=section
@@ -161,6 +161,9 @@ def analyze_document(doc: dict, url: str, now: str) -> dict:
             if block.get('kind')=='metadata':
                 result['published_at']=_dated(block['text'],r'(?:时间|日期)',current.tzinfo,warnings)
                 if result['published_at']: break
+    if not result['published_at']:
+        from .intelligence import header_publication_date
+        result['published_at']=header_publication_date({**doc,'blocks':primary_blocks})
     result['bid_at']=result['published_at']
     result['bid_at_semantics']='公开发布日期'
     result['opening_at']=_dated(text,r'(?:(?:开标|开启)(?:\s*[（(]\s*谈判\s*[）)])?\s*(?:时间|日期)|(?:开标|开启)\s*[:：]?\s*时间|询价\s*开始\s*(?:时间|日期))',current.tzinfo,warnings)
