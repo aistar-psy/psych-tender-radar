@@ -7,7 +7,7 @@ from .public_safety import protected_url
 from .candidate_urls import is_listing_url
 
 ADJACENT = re.compile(r'谈心谈话|综合行为分析|学生综合画像|特殊学生行为|专项行为支持|行为干预课程|社会与情感能力|社会情感能力|Morning Mood', re.I)
-OBSERVATION = re.compile(r'非采购|非招募|发布案例|公开案例|应用案例|应用，|已投用|研究机会|政策|意见征集|短视频征集|创新案例|课题')
+OBSERVATION = re.compile(r'非采购|非招募|发布案例|公开案例|应用案例|应用参考|已投用|研究机会|政策|意见征集|短视频征集|创新案例|课题')
 
 
 def markdown_links(text):
@@ -43,7 +43,11 @@ def kind(title,group=''):
 
 def identity_url(url):
     parsed=urlsplit(url)
-    return bool(parsed.path.strip('/')) and not is_listing_url(url) and not any(s in parsed.path for s in ('/enterprise/','/industry/','/agencies_'))
+    from urllib.parse import parse_qs
+    detail_query=any(key.lower() in ('p','id','infoid','aid','articleid','newsid') and
+                     any(re.fullmatch(r'\d{3,}|[a-fA-F0-9-]{8,}',value) for value in values)
+                     for key,values in parse_qs(parsed.query).items())
+    return (bool(parsed.path.strip('/')) or detail_query) and not is_listing_url(url) and not any(s in parsed.path for s in ('/enterprise/','/industry/','/agencies_'))
 
 
 def import_blocks(blocks, previous, now, reviewed=None):

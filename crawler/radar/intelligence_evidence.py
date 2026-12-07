@@ -1,6 +1,7 @@
 """Resolve selected public GET receipts, retaining failed/dynamic pages as gaps."""
 import hashlib
 import json
+import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -8,6 +9,7 @@ from .fetch import canonical_url
 from .documents import parse_document
 from .analysis import analyze_document
 from .candidate_urls import is_listing_url
+from .evidence_quality import masked_summary
 
 
 def collect(root,seeds,projects=None):
@@ -35,8 +37,12 @@ def collect(root,seeds,projects=None):
             analysis_now=datetime.fromisoformat(r['read_at'].replace('Z','+00:00')).astimezone(ZoneInfo('Asia/Shanghai')).isoformat()
             analysis=analyze_document(doc,r['url'],analysis_now)
         except (ValueError,OSError,KeyError):continue
-        listing=is_listing_url(r['url'])or any(t in r['url'] for t in ['/zhongbiaodanweilist-','/sydwndbggs/','/industry/','/enterprise/','scjgj.beijing.gov.cn/bsfw/'])
-        valid=bool(analysis.get('is_procurement') and analysis.get('content_status')=='available' and analysis.get('relevance',{}).get('status')=='related' and len(doc.get('text',''))>=300 and not listing)
-        readable=analysis.get('content_status')=='available' and len(doc.get('text',''))>=300 and not listing
-        results.append({**r,'analysis':analysis,'blocks':doc.get('blocks',[]),'text':doc.get('text',''),'text_chars':len(doc.get('text','')),'validBody':valid,'readableBody':readable})
+        from .diary_intake import identity_url
+        title=doc.get('title','')
+        portal=not re.search(r'公告|公示|采购项目|意向|更正|中标|成交|询价|磋商|比选|需求',title) and bool(re.search(r'公共资源交易|招标采购办公室|招标采购管理中心|政府采购网',title))
+        listing=not identity_url(r['url']) or portal or title.strip()=='项目公告一览' or is_listing_url(r['url']) or any(t in r['url'] for t in ['/zhongbiaodanweilist-','/sydwndbggs/','/industry/','/enterprise/','scjgj.beijing.gov.cn/bsfw/'])
+        masked=masked_summary(doc.get('text',''),r['url'])
+        valid=bool(analysis.get('is_procurement') and analysis.get('content_status')=='available' and analysis.get('relevance',{}).get('status')=='related' and len(doc.get('text',''))>=300 and not listing and not masked)
+        readable=analysis.get('content_status')=='available' and len(doc.get('text',''))>=300 and not listing and not masked
+        results.append({**r,'analysis':analysis,'blocks':doc.get('blocks',[]),'text':doc.get('text',''),'text_chars':len(doc.get('text','')),'validBody':valid,'readableBody':readable,'rejectedReason':'listing_or_portal' if listing else 'masked_or_member_summary' if masked else None})
     return results

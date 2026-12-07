@@ -121,7 +121,7 @@ class IntelligenceTests(unittest.TestCase):
         def proof(day,deadline,money,sha):
             return [{'url':seed[0]['url'],'validBody':True,'read_at':day,'sha256':sha,'text':'心理咨询服务采购。',
                 'analysis':{'title':'某校心理咨询采购公告','published_at':day[:10],'deadline':deadline,'is_procurement':True,
-                            'category':'教育核心','amounts':[{'type':'预算','value':money,'currency':'CNY'}]}}]
+                            'category':'教育核心','products':[{'name':'测评设备','text':'数量'+str(money),'url':seed[0]['url']}], 'parameters':[{'text':'参数'+str(money),'url':seed[0]['url']}],'amounts':[{'type':'预算','value':money,'currency':'CNY'}]}}]
         data={'archiveProjects':[]}
         with tempfile.TemporaryDirectory() as directory:
             integrate(data,seed,proof(NOW,'2026-12-03',100000,'one'),Path(directory),NOW)
@@ -133,6 +133,8 @@ class IntelligenceTests(unittest.TestCase):
         self.assertEqual(p['publishedAt'],'2026-12-08')
         self.assertEqual(p['importantUpdatedAt'],later)
         self.assertEqual(len(p['events']),2)
+        self.assertEqual(p['products'][0]['text'],'数量200000')
+        self.assertEqual(p['parameters'][0]['text'],'参数200000')
 
     def test_result_supplier_comes_from_actual_notice_not_diary(self):
         seed=import_blocks(BLOCKS[:3],[],NOW)
@@ -161,3 +163,108 @@ class IntelligenceTests(unittest.TestCase):
         self.assertEqual({r['id'] for r in new},{r['id'] for r in old})
         self.assertTrue(all(r['firstDiscoveredAt']==NOW and r['importantUpdatedAt']==NOW for r in new))
         self.assertTrue(all('2026-12-02' in r['diaryDates'] for r in new))
+
+    def test_query_id_notice_is_identity_but_homepage_search_is_not(self):
+        from radar.diary_intake import identity_url
+        self.assertTrue(identity_url('https://www.gdjdjl.com/?p=8275'))
+        self.assertFalse(identity_url('https://www.gdjdjl.com/?s=心理'))
+        old=import_blocks(['# 2026年12月2日','- **建斌学校驻校社工。** [原公告](https://www.gdjdjl.com/?p=8275)'],[],NOW)
+        new=import_blocks(['# 2026年12月7日','- **中山市建斌职业技术学校驻校社工更新。** [原公告](https://www.gdjdjl.com/?p=8275)'],old,'2026-12-07T09:00:00+08:00')
+        self.assertEqual(len(new),1)
+        self.assertEqual(new[0]['firstDiscoveredAt'],NOW)
+
+    def test_ai_application_tag_does_not_demote_a_procurement_notice(self):
+        from radar.diary_intake import kind
+        self.assertEqual(kind('浙江杭州｜AI多模态生理心理检测设备（AI＋心理应用，竞价转载待核）'),'待核线索')
+        self.assertEqual(kind('某大学多模态心理风险预警（高校心理；AI标签；应用参考）'),'政策/应用观察')
+        self.assertEqual(kind('某校心理课堂案例（已开展课堂案例，非采购／招募）'),'政策/应用观察')
+
+    def test_procurement_portal_is_not_notice_body_even_with_psychology_links(self):
+        from radar.intelligence_evidence import collect
+        from unittest.mock import patch
+        import json,hashlib
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);base=root/'data/public-downloads/batch';base.mkdir(parents=True)
+            body=b'<html><title>portal</title></html>';(base/'body.bin').write_bytes(body)
+            (base/'manifest.json').write_text(json.dumps([{'url':'https://g.example/zyggzyw/','path':'body.bin','status':'ok','sha256':hashlib.sha256(body).hexdigest(),'read_at':NOW}]))
+            doc={'title':'某市公共资源交易中心','text':'心理设备采购公告列表'*100,'blocks':[]}
+            analysis={'title':doc['title'],'content_status':'available','is_procurement':True,'relevance':{'status':'related'}}
+            with patch('radar.intelligence_evidence.parse_document',return_value=doc),patch('radar.intelligence_evidence.analyze_document',return_value=analysis):
+                rows=collect(root,[{'url':'https://g.example/zyggzyw/'}])
+        self.assertFalse(rows[0]['validBody'])
+        self.assertFalse(rows[0]['readableBody'])
+        self.assertEqual(rows[0]['rejectedReason'],'listing_or_portal')
+
+    def test_previously_mistaken_portal_body_is_removed_without_deleting_lead(self):
+        seed=import_blocks(BLOCKS[:3],[],NOW)[0];seed['existingIds']=['old']
+        p={'id':'old','title':'心理设备线索','sourceUrl':seed['url'],'sourceQuality':'正文已取得','publishedAt':'2026-11-01',
+           'fullTexts':[{'path':'bodies/old.json','url':seed['url']}],'events':[], 'amounts':[{'type':'预算','value':100000}], 'amountEligible':True}
+        proof=[{'url':seed['url'],'validBody':False,'readableBody':False,'rejectedReason':'listing_or_portal'}]
+        with tempfile.TemporaryDirectory() as directory:
+            data={'archiveProjects':[p]};integrate(data,[seed],proof,Path(directory),NOW)
+        self.assertEqual(len(data['archiveProjects']),1)
+        self.assertEqual(p['fullTexts'],[])
+        self.assertFalse(p['amountEligible'])
+        self.assertNotEqual(p['sourceQuality'],'正文已取得')
+
+    def test_verified_backfill_can_promote_previously_unverified_amount(self):
+        seed=import_blocks(BLOCKS[:3],[],NOW)
+        data={'archiveProjects':[]}
+        proof={'url':seed[0]['url'],'validBody':True,'read_at':NOW,'sha256':'real-notice','text':'心理咨询采购服务',
+          'analysis':{'title':'学校心理咨询采购公告','is_procurement':True,'notice_type':'采购公告','category':'教育核心',
+                      'amounts':[{'type':'预算','value':100000,'currency':'CNY'}]}}
+        with tempfile.TemporaryDirectory() as directory:
+            integrate(data,seed,[],Path(directory),NOW)
+            self.assertFalse(data['archiveProjects'][0]['amountEligible'])
+            integrate(data,seed,[proof],Path(directory),NOW)
+        self.assertTrue(data['archiveProjects'][0]['amountEligible'])
+        self.assertNotIn('待核',data['archiveProjects'][0].get('amountScope',''))
+
+    def test_full_export_rebuild_preserves_prior_discovery_and_evidence_version(self):
+        seed=import_blocks(BLOCKS[:3],[],'2026-12-02T12:00:00+08:00')
+        old={'id':seed[0]['id'],'sourceUrl':seed[0]['url'],'title':'学校心理咨询采购','sourceQuality':'搜索线索待核验','publishedAt':None,
+             'firstDiscoveredAt':'2026-12-02T12:00:00+08:00','importantUpdatedAt':'2026-12-02T12:00:00+08:00','events':[],'fullTexts':[],'evidenceVersion':'prior-version'}
+        rebuilt={'archiveProjects':[]}
+        with tempfile.TemporaryDirectory() as directory:
+            integrate(rebuilt,seed,[],Path(directory),'2026-12-07T12:00:00+08:00',previous={'archiveProjects':[old]})
+        self.assertEqual(rebuilt['archiveProjects'][0]['firstDiscoveredAt'],old['firstDiscoveredAt'])
+        self.assertEqual(rebuilt['archiveProjects'][0]['evidenceVersion'],'prior-version')
+        self.assertEqual(rebuilt['intelligenceCoverage']['added'],0)
+
+    def test_unreviewed_portal_cannot_become_market_project_after_cache_replay(self):
+        from radar.public_safety import public_project_exclusion
+        for url,title in [('https://e.example/','某集团首页'),('https://g.example/zyggzyw/','某市公共资源交易中心'),('https://e.example/projectDetail?id=1234','项目公告一览')]:
+            with self.subTest(url=url):self.assertEqual(public_project_exclusion({'title':title,'sourceUrl':url,'relevance':{'status':'related'}}),'source_directory')
+        self.assertIsNone(public_project_exclusion({'title':'学校心理咨询采购公告','sourceUrl':'https://e.example/?p=8275','relevance':{'status':'related'}}))
+
+    def test_mixed_lab_and_psychology_total_is_not_psychology_market_amount(self):
+        title='濉溪县理化生实验室心理咨询室设备采购公告'
+        seed=import_blocks(['# 2026年12月1日','- **'+title+'。** [公告](https://e.example/mixed)'],[],NOW)
+        proof={'url':seed[0]['url'],'validBody':True,'read_at':NOW,'sha256':'mixed','text':title,
+          'analysis':{'title':title,'is_procurement':True,'notice_type':'采购公告','category':'教育核心','amounts':[{'type':'预算','value':100000,'currency':'CNY'}]}}
+        with tempfile.TemporaryDirectory() as directory:
+            data={'archiveProjects':[]};integrate(data,seed,[proof],Path(directory),NOW)
+        self.assertFalse(data['archiveProjects'][0]['amountEligible'])
+
+    def test_notice_backfill_sets_procurement_time_and_missing_identity_fields(self):
+        seed=import_blocks(BLOCKS[:3],[],NOW);data={'archiveProjects':[]}
+        proof={'url':seed[0]['url'],'validBody':True,'read_at':NOW,'sha256':'intent-fields','text':'预计采购时间：2027年01月',
+          'blocks':[{'text':'预计采购时间：2027年01月'}],
+          'analysis':{'title':'学校心理服务采购意向','published_at':'2026-12-01','is_procurement':True,'notice_type':'采购意向',
+            'project_number':'TEST-2026-12','province':'江苏','buyer_type':'G端教育','category':'教育核心','amounts':[]}}
+        with tempfile.TemporaryDirectory() as directory:
+            integrate(data,seed,[],Path(directory),NOW);integrate(data,seed,[proof],Path(directory),NOW)
+        p=data['archiveProjects'][0]
+        self.assertEqual(p['procurementTime'],{'value':'2027-01','label':'预计采购月份'})
+        self.assertEqual(p['number'],'TEST-2026-12');self.assertEqual(p['province'],'江苏');self.assertEqual(p['buyerType'],'G端教育')
+        self.assertFalse(p['amountEligible'])
+
+    def test_multi_notice_page_clears_stale_stage_fields_and_body_receipt(self):
+        seed=import_blocks(BLOCKS[:3],[],NOW)[0];seed['aliases'].append('https://e.example/notice/other');seed['existingIds']=['old']
+        p={'id':'old','title':'学校心理服务','sourceUrl':seed['url'],'sourceQuality':'正文已取得','publishedAt':'2026-11-01','deadline':'2026-11-30',
+          'openingAt':'2026-11-30','events':[],'fullTexts':[],'amounts':[],'acquisition':{'code':'body_obtained','label':'正文已取得'}}
+        proofs=[{'url':u,'validBody':True,'read_at':NOW,'sha256':str(i),'text':'学校心理采购服务','analysis':{'title':'学校心理采购公告','project_number':'TEST-PROJECT-2026-'+str(i),'is_procurement':True}} for i,u in enumerate(seed['aliases'])]
+        with tempfile.TemporaryDirectory() as directory:integrate({'archiveProjects':[p]},[seed],proofs,Path(directory),NOW)
+        self.assertEqual(p['intelligenceType'],'待核线索')
+        self.assertNotEqual(p['acquisition']['label'],'正文已取得')
+        self.assertIsNone(p['publishedAt']);self.assertIsNone(p['deadline']);self.assertIsNone(p['openingAt'])

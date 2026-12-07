@@ -330,7 +330,13 @@ def export(out=None,run_dirs=None):
         from .intelligence import integrate
         from .intelligence_evidence import collect
         seeds=json.loads(watchlist.read_text())
-        integrate(data,seeds,collect(ROOT,seeds,data.get('archiveProjects',[])),out,data['builtAt'])
+        previous=None
+        if (out/'data.js').exists():
+            prior_text=(out/'data.js').read_text()
+            previous=json.loads(prior_text[prior_text.index('{'):prior_text.rfind(';')])
+        integrate(data,seeds,collect(ROOT,seeds,data.get('archiveProjects',[])),out,data['builtAt'],previous=previous)
+    from .evidence_quality import sanitize_public_evidence
+    sanitize_public_evidence(data,out,data['builtAt'])
     referenced={ref['path'] for p in data['archiveProjects']+[p for r in runs for p in r['projects']] for ref in p.get('fullTexts',[])}
     for old in (out/'bodies').glob('*.json'):
         if re.fullmatch(r'[a-f0-9]{64}\.json',old.name) and 'bodies/'+old.name not in referenced:old.unlink()

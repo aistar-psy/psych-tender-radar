@@ -48,18 +48,28 @@ def _public_body(row,out):
         'sha256':value['sha256'],'kind':value['kind'],'characters':len(value['text'])}
 
 
-def integrate(data,seeds,evidence,out,now):
+def integrate(data,seeds,evidence,out,now,previous=None):
     """Attach curated discoveries without ever promoting diary text to a notice body."""
     from .diary_intake import ADJACENT, identity_url
     cfg=load_recipes();projects=data.setdefault('archiveProjects',[])
     by_id={p['id']:p for p in projects};by_url={canonical_url(u):p for p in projects for u in [p.get('sourceUrl')]+[e.get('url') for e in p.get('events',[])] if u and identity_url(u)}
     fetched={canonical_url(r['url']):r for r in evidence}
+    rejected={canonical_url(r['url']) for r in evidence if r.get('rejectedReason')=='listing_or_portal'}
+    prior_id={p['id']:p for p in (previous or {}).get('archiveProjects',[])}
+    prior_url={canonical_url(u):p for p in prior_id.values() for u in [p.get('sourceUrl')]+[e.get('url') for e in p.get('events',[])] if u and identity_url(u)}
     added=0;linked=0
     for seed in seeds:
         aliases=list(dict.fromkeys([seed['url']]+seed.get('aliases',[])))
         existing=next((by_id[i] for i in seed.get('existingIds',[]) if i in by_id),None)
         existing=existing or next((by_url[canonical_url(u)] for u in aliases if identity_url(u) and canonical_url(u) in by_url),None)
         if existing is None and seed['id'] in by_id:existing=by_id[seed['id']]
+        old=prior_id.get(seed['id']) or next((prior_id[i] for i in seed.get('existingIds',[]) if i in prior_id),None) or next((prior_url[canonical_url(u)] for u in aliases if identity_url(u) and canonical_url(u) in prior_url),None)
+        if old and existing is None:
+            import copy
+            existing=copy.deepcopy(old);projects.append(existing);by_id[existing['id']]=existing
+        elif old and existing:
+            for key in ('firstDiscoveredAt','importantUpdatedAt','evidenceVersion'):
+                if old.get(key):existing[key]=old[key]
         if existing and existing.get('sourceUrl') not in aliases:aliases.append(existing['sourceUrl'])
         allow_readable=seed.get('intelligenceType') in ('相邻需求','政策/应用观察')
         reads=list({r['url']:r for u in aliases if (r:=fetched.get(canonical_url(u))) and (r.get('validBody') or allow_readable and r.get('readableBody'))}.values())
@@ -75,7 +85,15 @@ def integrate(data,seeds,evidence,out,now):
         if ADJACENT.search(seed['title']) and not any(re.search(r'心理|心育',r.get('text','')) for r in reads):observation='相邻需求'
         if existing:
             p=existing;linked+=1
-            if p.get('sourceQuality')=='正文已取得' and observation=='待核线索':observation=signal_type(p)
+            if any(canonical_url(f.get('url','')) in rejected for f in p.get('fullTexts',[])):
+                p['fullTexts']=[f for f in p.get('fullTexts',[]) if canonical_url(f.get('url','')) not in rejected]
+                p['events']=[e for e in p.get('events',[]) if canonical_url(e.get('url','')) not in rejected]
+                if not p['fullTexts']:
+                    p.update(sourceQuality='搜索线索待核验',amountEligible=False,amounts=[],winners=[],products=[],parameters=[],publishedAt=None,deadline=None,openingAt=None)
+                    p['detailStatus']='原保存页面为目录或门户，已撤销正文标记；线索继续追查原公告'
+                    p['acquisition']={'code':'content_unavailable','label':'正文解析待补','reason':p['detailStatus'],'attemptedAt':now}
+                    if not reads:observation=seed.get('intelligenceType','待核线索')
+            if p.get('sourceQuality')=='正文已取得' and observation=='待核线索' and not multi:observation=signal_type(p)
         else:
             title=a.get('title') if best and not multi else seed['title']
             if not title or len(title)<8 or re.match(r'^一\s*[、.]|项目编号|公共资源交易中心$',title) or '政府采购信息公开平台' in title:title=seed['title']
@@ -113,8 +131,13 @@ def integrate(data,seeds,evidence,out,now):
                     if p.get('evidenceVersion'):p['importantUpdatedAt']=now
                 p['evidenceVersion']=version
                 if a.get('buyer') and (not p.get('buyer') or p.get('buyer') in ('直属学校','市属学校','中小学校','单校')):p['buyer']=a['buyer']
-                p['products']=p.get('products')or public_rows(a.get('products',[]),('name','text','locator','url'))
-                p['parameters']=p.get('parameters')or public_rows(a.get('parameters',[]),('text','locator','url'))
+                read_urls={canonical_url(r['url']) for r in reads}
+                for field,keys in (('products',('name','text','locator','url')),('parameters',('text','locator','url'))):
+                    current=public_rows(a.get(field,[]),keys)
+                    if changed:
+                        retained=[r for r in p.get(field,[]) if canonical_url(r.get('url','')) not in read_urls]
+                        p[field]=list({json.dumps(r,ensure_ascii=False,sort_keys=True):r for r in retained+current}.values())
+                    else:p[field]=p.get(field) or current
                 if not p.get('buyer'):
                     entity=re.search(r'(?:^|｜)([^｜]{2,50}?(?:大学|学院|医院|小学|中学|学校|教育局|委员会))',seed['title'])
                     if entity and entity[1] not in ('直属学校','市属学校','中小学校','单校') and entity[1] in best.get('text',''):p['buyer']=entity[1]
@@ -122,12 +145,17 @@ def integrate(data,seeds,evidence,out,now):
                     date=a.get('published_at')or header_publication_date({'title':a.get('title'),'blocks':best.get('blocks',[])})
                     p['publishedAt']=date;p['dateEvidence']='公开正文/元数据' if date else '发布日期待核验；发现日期单列'
                 p['sourceQuality']='正文已取得'
+                if best.get('validBody'):
+                    p['amountEligible']=bool(a.get('is_procurement') and a.get('notice_type')!='采购意向')
                 if p.get('category') in (None,'待核验'):p['category']=a.get('category')or'待核验'
                 p['amounts']=p.get('amounts')or a.get('amounts',[])
                 p['deadline']=p.get('deadline')or a.get('deadline');p['openingAt']=p.get('openingAt')or a.get('opening_at')
                 from .report import opportunity_state
                 p['status']=opportunity_state(a,now)
-                from .enrichment import awarded_suppliers
+                from .enrichment import awarded_suppliers,purchase_time
+                p['procurementTime']=purchase_time(best.get('blocks',[]),p.get('publishedAt'))
+                for key,field in (('number','project_number'),('province','province'),('buyerType','buyer_type')):
+                    if not p.get(key) and a.get(field):p[key]=a[field]
                 winners=awarded_suppliers(a.get('title',''),best.get('blocks',[]),best['url'],notice_type=a.get('notice_type'))
                 if changed and re.search(r'更正|废标|终止',a.get('title','')):p['winners']=[]
                 if winners:p['winners']=winners
@@ -135,19 +163,22 @@ def integrate(data,seeds,evidence,out,now):
                     da=read.get('analysis',{})
                     event={'title':da.get('title'),'url':read['url'],'publishedAt':da.get('published_at'),'deadline':da.get('deadline'),'type':da.get('notice_type'),'contentSha256':read.get('sha256')}
                     if event not in p['events']:p['events'].append(event)
-                p['gaps']=[g for g in p.get('gaps',[]) if g['name']!='公告正文/采购阶段']
+                p['gaps']=[g for g in p.get('gaps',[]) if g['name'] not in ('公告正文/采购阶段','公告正文')]
                 p['detailStatus']='公告正文已保存；公开附件及字段生效关系继续核验'
                 p['acquisition']={'code':'body_obtained','label':'正文已取得','reason':'独立公开页面读取；非日报摘要','attemptedAt':best.get('read_at'),'method':best.get('provider'),'httpStatus':best.get('status_code',200)}
             else:
-                p.update(title=seed['title'],number=None,sourceQuality='汇聚页已取得，公告阶段待核',detailStatus='同页或所列来源存在多个采购事项/公告阶段，未拆分前不混用日期、金额和供应商',amounts=[],winners=[])
+                p.update(title=seed['title'],number=None,sourceQuality='汇聚页已取得，公告阶段待核',detailStatus='同页或所列来源存在多个采购事项/公告阶段，未拆分前不混用日期、金额和供应商',amounts=[],winners=[],products=[],parameters=[],publishedAt=None,deadline=None,openingAt=None,status='公告阶段待核',procurementTime={'value':None,'label':'公告阶段待核'})
+                p['acquisition']={'code':'content_unavailable','label':'汇聚页阶段待核','reason':p['detailStatus'],'attemptedAt':best.get('read_at'),'method':best.get('provider'),'httpStatus':best.get('status_code',200)}
         if existing and old_date!=p.get('publishedAt'):p['importantUpdatedAt']=now
         elif not existing or seed.get('importantUpdatedAt')!=seed.get('firstDiscoveredAt'):
             p['importantUpdatedAt']=max(p.get('importantUpdatedAt')or'',seed.get('importantUpdatedAt')or'')
         else:p.setdefault('acquisition',{'code':'content_unavailable','label':'正文待核验','reason':'待核转载或相邻需求仍保留在情报中，继续追查公开原文','attemptedAt':None})
-        mixed=bool(re.search(r'及其他|汽车教学|物业|照料|通识教育实验室|实验室设备及心理',p['title']))
+        mixed=bool(re.search(r'及其他|汽车教学|物业|照料|通识教育实验室|实验室设备及心理|理化生实验室|混合货物包|多校功能室',p['title']))
         unresolved=any(re.search(r'更正|废标|终止',e.get('title')or'') for e in p.get('events',[]))
         p['amountEligible']=bool(observation=='心理采购' and p.get('sourceQuality')=='正文已取得' and not multi and not mixed and not unresolved and p.get('amountEligible',False))
         if not p['amountEligible']:p['amountScope']='情报保留披露信息；待核、相邻、批次总包及阶段未核金额不计已核实心理金额'
+        elif re.search(r'情报保留披露信息|搜索索引金额待复核|金额口径待核验',p.get('amountScope') or ''):
+            p['amountScope']='公开正文已披露金额；预算、限价、成交和合同分别统计，同类多值不合计'
         if not p.get('matchedTerms'):
             terms=[t for f in cfg['families'] for t in f['terms'] if t.casefold() in (p['title']+' '+(best.get('text','') if best else '')).casefold()]
             p['matchedTerms']=list(dict.fromkeys(terms));p['matchPoints']=[f.get('name',f.get('id','词族')) for f in cfg['families'] if any(t in terms for t in f['terms'])]

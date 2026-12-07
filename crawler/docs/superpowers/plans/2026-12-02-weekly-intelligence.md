@@ -36,4 +36,4 @@ Files: publish/app.js, publish/index.html, scripts/recovery_report.py, docs/每�
 - [x] 展示并筛选情报类型，按公告/首次发现/重要更新归集，截止不作为排除条件。
 - [x] 运行回归与浏览器组合筛选、原文及正文加载、手机布局。
 - [x] 通过automation_update原地更新既有每周任务，保留时间与状态。
-- [ ] 同步公开源码及快照，提交发布，核对Pages和线上版本。
+- [x] 同步公开源码及快照，提交发布，核对Pages和线上版本。

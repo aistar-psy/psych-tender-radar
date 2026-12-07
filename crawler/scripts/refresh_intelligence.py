@@ -20,6 +20,8 @@ def run(base_snapshot=None):
     shutil.copy2(file,folder/'before.js')
     seeds=json.loads((ROOT/'data/intelligence/watchlist.json').read_text());evidence=collect(ROOT,seeds,data.get('archiveProjects',[]))
     integrate(data,seeds,evidence,out,now.isoformat())
+    from radar.evidence_quality import sanitize_public_evidence
+    sanitize_public_evidence(data,out,now.isoformat())
     data.update(builtAt=now.isoformat(),yearRange={'start':str((now-timedelta(days=364)).date()),'end':str(now.date())},weekRange={'start':str((now-timedelta(days=now.weekday())).date()),'end':str(now.date())})
     from radar.source_matrix import matrix
     candidates={}

@@ -44,7 +44,7 @@ def matrix(projects,candidates):
   qs=[q for q in targeted if q.get('status') in QUERY_SUCCEEDED]
   failed_qs=[q for q in targeted if q.get('status') not in QUERY_SUCCEEDED|QUERY_PENDING]
   hits={u for u in candidates if in_scope(u,dom)}
-  docs={e['url'] for p in projects for e in p.get('events',[]) if in_scope(e.get('url',''),dom)}
+  docs={e['url'] for p in projects if p.get('sourceQuality')=='正文已取得' for e in p.get('events',[]) if in_scope(e.get('url',''),dom)}
   audit=audit_status([q for q in native if q.get('source_id')==s['id']],checks.get(s['id'],{}),total_atoms)
   state='已取得部分正文' if docs else '已发现线索·正文待补' if hits else '站内已发现结果·待筛选入库' if audit['nativeResultUrls'] else '站外索引未命中·站内未核实' if qs else '定向检索失败·待重试' if failed_qs else '连接探测失败·待重试' if r and not r.get('pages_fetched') else '栏目读取部分失败·待重试' if r.get('status')=='partial_error' else '仅连接探测·待接检索' if r else '待接入'
   errors=[x.get('error') for x in r.get('records',[]) if x.get('error')]

@@ -52,6 +52,9 @@ def public_project_exclusion(project):
     observation=project.get('intelligenceProvenance')=='curated_daily_public_links' and project.get('intelligenceType') in ('待核线索','相邻需求','政策/应用观察') and bool(project.get('scopeReason'))
     if is_listing_url(url) and not observation: return 'source_directory'
     title=project.get('title') or ''
+    portal=not re.search(r'公告|公示|采购项目|意向|更正|中标|成交|询价|磋商|比选|需求',title) and bool(re.search(r'公共资源交易|招标采购办公室|招标采购管理中心|政府采购网',title))
+    if not observation and ((not parsed.path.strip('/') and not parsed.query) or portal or title.strip()=='项目公告一览'):
+        return 'source_directory'
     if re.search(r'政策通报.*申报项目汇总', title):
         return 'non_procurement_policy_roundup'
     if '新闻发布会' in title and not re.search('采购|招标|磋商|竞价|成交|中标',title):

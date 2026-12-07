@@ -1,5 +1,5 @@
 """Evidence-backed display fields; never turn snippets into acquired bodies."""
-import hashlib,json,re
+import hashlib,json,re,os
 from pathlib import Path
 from functools import lru_cache
 from urllib.parse import urlsplit
@@ -7,6 +7,28 @@ from .search_recipes import load_recipes,keyword_text,match_recipes,clauses
 from .documents import content_issue
 from .public_safety import redact_public
 from .relevance import assess_relevance
+
+PARSE_CACHE_DIR=Path(__file__).resolve().parents[1]/'data/html-parse-cache'
+
+@lru_cache(maxsize=1)
+def parser_signature():
+ import bs4
+ return hashlib.sha256(Path(__file__).with_name('documents.py').read_bytes()+bs4.__version__.encode()).hexdigest()
+
+def cached_html_parse(raw,url,content_type='text/html'):
+ from .documents import parse_document
+ signature=parser_signature();raw_sha=hashlib.sha256(raw).hexdigest()
+ key=hashlib.sha256((signature+'|'+raw_sha+'|'+url+'|'+content_type).encode()).hexdigest();path=PARSE_CACHE_DIR/(key+'.json')
+ try:
+  saved=json.loads(path.read_text());encoded=json.dumps(saved['parsed'],ensure_ascii=False,sort_keys=True)
+  if saved.get('input_sha256')==raw_sha and saved.get('parser_signature')==signature and saved.get('url')==url and saved.get('parsed_sha256')==hashlib.sha256(encoded.encode()).hexdigest():return saved['parsed']
+ except (OSError,ValueError,KeyError,TypeError):pass
+ parsed=parse_document(raw,url,content_type);encoded=json.dumps(parsed,ensure_ascii=False,sort_keys=True)
+ try:
+  PARSE_CACHE_DIR.mkdir(parents=True,exist_ok=True);temp=path.with_suffix('.'+str(os.getpid())+'.tmp')
+  temp.write_text(json.dumps({'input_sha256':raw_sha,'parser_signature':signature,'url':url,'parsed_sha256':hashlib.sha256(encoded.encode()).hexdigest(),'parsed':parsed},ensure_ascii=False));temp.replace(path)
+ except OSError:pass
+ return parsed
 
 def match_evidence(title,blocks,url,body_label='正文'):
  sources=[{'text':title,'locator':'title','source_url':url,'field':'标题'}]+[{**b,'field':body_label} for b in blocks]
@@ -111,10 +133,9 @@ def parsed_evidence(path):
   parsed=json.loads(Path(path).with_suffix('.json').read_text()).get('parsed',{})
   raw=Path(path).read_bytes()
   if b'<html' in raw[:2000].lower() or b'<!doctype html' in raw[:2000].lower():
-   from .documents import parse_document
    # Recheck historical HTML with current body/summary rules.
    ev=json.loads(Path(path).with_suffix('.json').read_text()).get('evidence',{})
-   return parse_document(raw,ev.get('url','https://invalid.example/'),'text/html')
+   return cached_html_parse(raw,ev.get('url','https://invalid.example/'),'text/html')
   return parsed
  except (OSError,ValueError):return {}
 
