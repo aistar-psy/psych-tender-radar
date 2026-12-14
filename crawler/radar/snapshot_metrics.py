@@ -36,6 +36,9 @@ def period_stats(rows, period):
 def attach_metrics(data, public_dir=None):
     from .market_metrics import reconcile_contracts
     rows = data.get('archiveProjects', [])
+    if public_dir:
+        from .province import enrich_provinces
+        enrich_provinces(rows, directory=public_dir)
     for row in rows:
         if row.get('buyer'):
             row['buyer'] = buyer_name(row['buyer']) or None

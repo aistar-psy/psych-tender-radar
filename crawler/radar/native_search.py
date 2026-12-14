@@ -11,6 +11,17 @@ from .search_recipes import build_recipe_plan,seed_plan,match_recipes,load_recip
 from .source_scan import load_catalog,in_scope,is_challenge
 from .pipeline import PACKAGE_ROOT,write_json,load
 
+def save_search_page(out,endpoint,payload,response,read_at):
+ """Hash the complete receipt. Different seeds frequently return identical empty responses."""
+ raw=json.dumps({'url':endpoint,'payload':payload,'response':response,'read_at':read_at},
+                ensure_ascii=False,separators=(',',':')).encode('utf-8')
+ path=out/'evidence'/('epoint-'+hashlib.sha256(raw).hexdigest()+'.json')
+ path.parent.mkdir(parents=True,exist_ok=True)
+ tmp=path.with_suffix('.tmp')
+ tmp.write_bytes(raw)
+ tmp.replace(path)
+ return path
+
 def parse_epoint(data,base):
  if 'content' in data and isinstance(data['content'],str):data=json.loads(data['content'])
  result=data.get('result',{})
@@ -54,6 +65,9 @@ def run(source_ids=None,max_pages=20,max_queries=None,resume=False):
  logs=load(logfile,[]);previous={x['id']:x for x in logs};session=secure_session();count=0
  for cfg in configs:
   if source_ids and cfg['source_id'] not in source_ids:continue
+  if cfg.get('adapter')=='jiangsu':
+   if source_ids:raise ValueError('Use node scripts/epoint_browser_search.cjs ggzy-jiangsu 80 for the official infodatepx date range')
+   continue
   s=catalog[cfg['source_id']];atoms=build_recipe_plan([s],start,end);seeds=seed_plan(atoms)
   for seed in seeds:
    id=hashlib.sha256(json.dumps([seed,cfg],ensure_ascii=False,sort_keys=True).encode()).hexdigest()[:24]
@@ -66,7 +80,8 @@ def run(source_ids=None,max_pages=20,max_queries=None,resume=False):
     if cfg.get('adapter')=='chongqing':payload={'search':seed['keyword'],'pageIndex':offset//10+1,'pageSize':10}
     response=session.post(cfg['endpoint'],json=payload,timeout=18)
     if is_challenge(response.content):raise ValueError('Access challenge; stopped without bypass')
-    response.raise_for_status();data=response.json();digest=hashlib.sha256(response.content).hexdigest();path=out/'evidence'/f'{digest}.json';write_json(path,{'url':cfg['endpoint'],'payload':payload,'response':data,'read_at':now.isoformat()})
+    response.raise_for_status();data=response.json()
+    path=save_search_page(out,cfg['endpoint'],payload,data,datetime.now(ZoneInfo('Asia/Shanghai')).isoformat())
     page=parse_epoint(data,cfg['base']);return dict(page,page_size=10,evidence=str(path.relative_to(PACKAGE_ROOT)))
    progress=paginate(get_page,max_pages,old.get('next_offset') or 0,old.get('records'),old.get('pages'))
    dates=[x.get('published_at') for x in progress['records']]

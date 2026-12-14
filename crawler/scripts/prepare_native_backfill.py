@@ -13,7 +13,7 @@ for q in queries.values():
  if q.get('superseded'):continue
  s=catalog[q['source_id']]
  for row in q.get('records',[]):
-  if row.get('link_verified') is False:continue
+  if row.get('link_verified') is False or (s['id']=='ggzy-jiangsu' and row.get('link_verified') is not True):continue
   if not in_scope(row['url'],s['domains']):continue
   if row.get('published_at') and not q['start']<=row['published_at']<=q['end']:continue
   matches=match_recipes(row['title'],row.get('snippet',''))

@@ -79,5 +79,38 @@
     "adapter": "chongqing",
     "observed_at": "2026-09-08",
     "evidence": "站内点击第二页得到 pageIndex=2 / pageSize=10；关键词字段范围尚未核实"
+  },
+  {
+    "source_id": "ggzy-jiangsu",
+    "base": "https://jsggzy.jszwfw.gov.cn/",
+    "endpoint": "https://jsggzy.jszwfw.gov.cn/inteligentsearch/rest/esinteligentsearch/getFullTextDataNew",
+    "payload": {
+      "token": "",
+      "pn": 0,
+      "rn": 10,
+      "sdt": "",
+      "edt": "",
+      "wd": "",
+      "inc_wd": "",
+      "exc_wd": "",
+      "fields": "title;content",
+      "cnum": "",
+      "sort": "{\"infodatepx\":\"0\"}",
+      "ssort": "title",
+      "cl": 500,
+      "terminal": "",
+      "condition": [],
+      "time": null,
+      "highlights": "title;content",
+      "statistics": null,
+      "unionCondition": null,
+      "accuracy": "",
+      "noParticiple": "1",
+      "searchRange": null
+    },
+    "adapter": "jiangsu",
+    "keyword_encoding": "encodeURIComponent",
+    "observed_at": "2026-12-14",
+    "evidence": "江苏省公共资源交易平台 /search/fullsearch.html 公开检索，按 infodatepx 传递带时分秒的起止时间。缺少时分秒会返回时间格式错误，但界面显示无结果。"
   }
 ]

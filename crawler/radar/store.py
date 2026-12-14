@@ -10,6 +10,26 @@ from .fetch import canonical_url
 def stamp(): return datetime.now(timezone.utc).isoformat()
 def key(value): return hashlib.sha256(value.encode()).hexdigest()[:24]
 
+def placeholder_identity(row):
+    """Detect legacy IDs derived from the host and a membership prompt."""
+    url=row.get('sourceUrl') or ''
+    if not url or row.get('number'):return False
+    owner=row.get('buyer') or urlsplit(url).netloc
+    return any(row.get('id')==key(f'{owner}|{label}') for label in
+               ('点击查看','登录查看','登录后查看','***','****','*****','******'))
+
+def safe_document_id(url, data, original=None):
+    """A masked form value is not an identifier, even in a saved document."""
+    from .analysis import project_number_text
+    url=canonical_url(url)
+    raw=data.get('project_number')
+    number=project_number_text(raw)
+    if raw and not number:
+        return key(url)
+    if original and not placeholder_identity(dict(id=original,sourceUrl=url,buyer=data.get('buyer'))):return original
+    buyer=data.get('buyer') or urlsplit(url).netloc
+    return key(f'{buyer}|{number}' if number else url)
+
 class Store:
     def __init__(self, path):
         Path(path).parent.mkdir(parents=True,exist_ok=True)
@@ -28,12 +48,10 @@ class Store:
         url=canonical_url(url);now=stamp()
         old=self.db.execute('SELECT project_id FROM notices WHERE url=?',(url,)).fetchone()
         # Never merge two institutions merely because they reuse a local project number.
-        number=data.get('project_number')
-        buyer=data.get('buyer') or urlsplit(url).netloc
-        pid=old['project_id'] if old else key(f'{buyer}|{number}' if number else url)
+        pid=safe_document_id(url,data,old['project_id'] if old else None)
         self.db.execute('INSERT INTO projects VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,last_seen=excluded.last_seen',
                         (pid,json.dumps(data,ensure_ascii=False),now,now))
-        self.db.execute('INSERT INTO notices VALUES(?,?,?,?,?) ON CONFLICT(url) DO UPDATE SET latest_hash=excluded.latest_hash,last_seen=excluded.last_seen',
+        self.db.execute('INSERT INTO notices VALUES(?,?,?,?,?) ON CONFLICT(url) DO UPDATE SET project_id=excluded.project_id,latest_hash=excluded.latest_hash,last_seen=excluded.last_seen',
                         (url,pid,digest,now,now))
         self.db.execute('INSERT OR IGNORE INTO versions VALUES(?,?,?,?,?,?)',
                         (url,digest,pid,json.dumps(data,ensure_ascii=False),run_id,now))

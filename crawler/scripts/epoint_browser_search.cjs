@@ -6,6 +6,7 @@ const cfg=JSON.parse(fs.readFileSync(path.join(root,'config/native_search.json')
 if(!cfg||cfg.adapter==='chongqing')throw Error('unsupported_public_adapter');
 const out=path.join(root,'data/native-search'),file=path.join(out,'queries-browser-'+id+'.json');
 const plan=JSON.parse(fs.readFileSync(path.join(out,'epoint-'+id+'-plan.json')));
+const jiangsu=cfg.adapter==='jiangsu';
 let logs=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):[];
 const hash=x=>crypto.createHash('sha256').update(x).digest('hex');
 const save=()=>fs.writeFileSync(file,JSON.stringify(logs,null,2));
@@ -20,14 +21,37 @@ try {
   for(let n=0;n<limit;n++){
    try{
     const payload={...cfg.payload,wd:seed.keyword,pn:offset,rn:10,sdt:seed.start+' 00:00:00',edt:seed.end+' 23:59:59'};
+    if(jiangsu){
+     payload.time=[{fieldName:'infodatepx',startTime:payload.sdt,endTime:payload.edt}];
+     payload.sdt=payload.edt='';payload.wd=encodeURIComponent(seed.keyword);
+     await page.waitForTimeout(700);
+    }
     const response=await page.evaluate(async ({url,payload})=>{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(18000)});return {status:r.status,text:await r.text()}},{url:cfg.endpoint,payload});
     if(response.status!==200)throw Error('HTTP '+response.status);
     let data=JSON.parse(response.text);if(typeof data.content==='string')data=JSON.parse(data.content);const result=data.result;
-    if(!Array.isArray(result?.records)||!Number.isFinite(Number(result.totalcount)))throw Error('unrecognized_search_response');
-    const records=await page.evaluate(({items,base})=>{const text=x=>new DOMParser().parseFromString(String(x||''),'text/html').body.textContent;return items.map(x=>{if(!x.linkurl)throw Error('missing_linkurl');return {url:new URL(x.linkurl,base).href,title:text(x.title),snippet:text(x.content),published_at:String(x.webdate||'').slice(0,10)}})},{items:result.records,base:cfg.base});
+    if(result?.error)throw Error('search_error: '+result.error);
+    if(!Array.isArray(result?.records)||!/^\d+$/.test(String(result.totalcount)))throw Error('unrecognized_search_response');
+    const records=await page.evaluate(({items,base,jiangsu})=>{
+     const text=x=>new DOMParser().parseFromString(String(x||''),'text/html').body.textContent;
+     return items.map(x=>{
+      if(!x.linkurl)throw Error('missing_linkurl');
+      const url=new URL(x.linkurl,base);
+      const row={url:url.href,title:text(x.title),snippet:text(x.content),published_at:String((jiangsu?x.infodatepx:x.webdate)||'').slice(0,10)};
+      if(jiangsu){
+       // Only ordinary result links open unchanged. Special pop-ups require a separate check.
+       row.link_verified=!!(url.origin===new URL(base).origin && !x.biaoshi && !String(x.categorynum).startsWith('003010') &&
+        row.title && x.infoid && url.pathname.endsWith('/'+x.infoid+'.html') && (!x.titlenew || text(x.titlenew)===row.title));
+      }
+      return row;
+     });
+    },{items:result.records,base:cfg.base,jiangsu});
     q.reported_total=Number(result.totalcount);const fingerprint=hash(JSON.stringify(records.map(r=>r.url)));
     if(records.length&&seen.has(fingerprint))throw Error('repeated_page');if(!records.length&&offset<q.reported_total)throw Error('empty_page_before_total');seen.add(fingerprint);
-    const evidence='data/native-search/evidence/'+hash(response.text)+'.json';fs.mkdirSync(path.dirname(path.join(root,evidence)),{recursive:true});fs.writeFileSync(path.join(root,evidence),JSON.stringify({url:cfg.endpoint,payload,response:data,read_at:new Date().toISOString()}));
+    // Different searches can have byte-identical (especially empty) responses.
+    const receipt=JSON.stringify({url:cfg.endpoint,payload,response:data,read_at:new Date().toISOString()});
+    const evidence='data/native-search/evidence/epoint-'+hash(receipt)+'.json';
+    fs.mkdirSync(path.dirname(path.join(root,evidence)),{recursive:true});
+    fs.writeFileSync(path.join(root,evidence),receipt);
     q.pages.push({offset,status:'ok',rows:records.length,total:q.reported_total,sha256:fingerprint,evidence});q.records=[...new Map([...q.records,...records].map(r=>[r.url,r])).values()];offset+=10;q.next_offset=offset;q.stop_reason='page_budget';
     if(offset>=q.reported_total){q.pagination_complete=q.records.length>=q.reported_total;q.stop_reason=q.pagination_complete?'exhausted':'count_mismatch';q.next_offset=q.pagination_complete?null:offset;break;}
     await page.waitForTimeout(650);

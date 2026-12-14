@@ -65,7 +65,8 @@ def public_run(summary,documents,tasks):
                 if state not in ('ok','empty'):bucket['failed']+=1
     coverage['byRegion']=[{'region':clean(k),**v} for k,v in by_region.items()]
     grouped=defaultdict(list)
-    for d in documents:grouped[d['project_id']].append(d)
+    from .store import safe_document_id
+    for d in documents:grouped[safe_document_id(d['url'],d['analysis'],d['project_id'])].append(d)
     projects=[]
     for pid,items in grouped.items():
         # Latest publication drives metadata; all notices retain their own parameter evidence.
@@ -310,8 +311,10 @@ def export(out=None,run_dirs=None):
     archive={p['id']:p for p in merge_numbered_corrections(list(archive.values()))}
     for r in runs:r['projects']=merge_numbered_corrections(r['projects'])
     from .enrichment import enrich
-    enrich(list(archive.values()),latest_documents,out)
-    for r in runs:enrich(r['projects'],run_documents[r['id']],out)
+    match_cache={}
+    enrich(list(archive.values()),latest_documents,out,match_cache=match_cache)
+    for r in runs:enrich(r['projects'],run_documents[r['id']],out,match_cache=match_cache)
+    match_cache.clear()
     strip_listing_evidence(list(archive.values())+[p for r in runs for p in r['projects']])
     from .recovery import latest_receipts,acquisition_state
     receipts=latest_receipts(ROOT)

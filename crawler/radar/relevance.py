@@ -7,7 +7,7 @@ Missing evidence is quarantined for review; it does not prove market absence.
 import re
 from .search_recipes import keyword_text
 
-VERSION = '2026-12-14.2'
+VERSION = '2026-12-14.4'
 TARGET = re.compile(
     r'心理|心育|精神卫生|精神健康|精神障碍|精神测评|抑郁|焦虑|孤独症|自闭症|多动症|'
     r'情绪(?:调节|识别|训练|管理|疏导|宣泄|问题|监测)|无感式情感分析|压力管理|危机干预|'
@@ -20,9 +20,84 @@ TARGET = re.compile(
 # prefix optimization on the many blocks without psychology terms.
 HOTLINE_TARGET = re.compile(r'(?<![\d.])(?:12355|12356)(?![\d.]|(?:万|亿)?元)')
 
+# A qualified device name can mean a physical therapy instrument. Strip
+# only that occurrence, retaining separately specified psychology items.
+SPECIALTY = re.compile(
+    r'(?:盆底(?:肌|肌肉)?(?:康复|电刺激)?|胃肠(?:动力)?|肛肠|(?:功能性)?便秘|排便障碍)(?:电刺激与|电刺激及)?生物反馈'
+    r'|生物反馈(?:胃(?:肠)?动力|胃肠道|神经肌肉刺激|神经功能重建|盆底(?:肌|康复)|及低频电刺激)'
+    r'|生物反馈[,，](?=恢复盆底肌力)|生物反馈及Kegel训练'
+    r'|肌电生物反馈仪(?=(?:PT治疗床|[^。|]{0,20}四肢联动))')
+DRILL_SAND = re.compile(r'沙盘(?:推演|演练|作战|应急指挥)|(?:应急预案|战术|防汛|实战演练)沙盘')
+
+# Each rule consumes only the incidental span, never a full sentence or
+# document. A separate purchased service, even on the same line, can win.
+INCIDENTAL = (
+    ('任职健康要求', re.compile(
+        r'(?:相貌端正|外貌端正|身体健康|身心健康|五官端正|仪表端庄)[，,、\s]*心理健康'
+        r'(?=[，,、\s]*(?:无精神病|仪表|无传染|品行端正|无不良|无犯罪|品行良好|遵纪守法))')),
+    ('评审证书', re.compile(
+        r'心理咨询师(?:资格|职业资格|职业技能等级)?证书?(?=[的，,、\s]*(?:每有|满足|得|可得|加\d|每提供|有\d))'
+        r'|心理咨询师(?=(?:、[\u4e00-\u9fff]{2,10}){1,4}证书的?[,，]\s*(?:有|得|满足|加|每))')),
+    ('供应商名称', re.compile(
+        r'(?:^|\|)[^\n|]{0,40}心理[^\n|]{0,14}(?:中心|有限公司|服务部|工作室|协会)\s*\|\s*[A-Z0-9]{18}(?=\s*\|)', re.M)),
+    ('明确排除项', re.compile(r'不(?:含|包括|包含|采购)(?:定制)?心理沙盘(?:套装|设备)?')),
+    ('空间设计表述', re.compile(r'(?:功能需求[和与及]|建筑形态(?:主动)?响应学习[和与])心理需求(?=[，。；,;])')),
+)
+_PROPERTY_SITE = re.compile(
+    r'心理(?:健康|咨询|服务|辅导)(?:中心|室)(?=(?:[及和与、,，]?(?:司法鉴定所|卫生所|快递中心|行政楼|教学楼|办公楼|宿舍楼|食堂|图书馆)|的?(?:保洁|物业|清洁|清扫|卫生打扫)))')
+_ADJACENT_ONLY = re.compile(r'生理(?:特征)?[、,，]心理特点|心理咨询师等配合工作人员定期开展相关的特色活动')
+INCIDENTAL_HINT = re.compile(r'心理(?:健康|服务|咨询|辅导|特点|沙盘|需求)|心理[^|\n]{0,14}(?:中心|有限公司|服务部|工作室|协会)\s*\|')
+
+
+def incidental_context(title, text):
+    if '心理' not in text:
+        return text, []
+    reasons = []
+    for label, rule in INCIDENTAL:
+        text, n = rule.subn(' ', text)
+        if n:
+            reasons.append(label)
+    if re.search('物业|保洁|清洁', title or ''):
+        text, n = _PROPERTY_SITE.subn(' ', text)
+        if n:
+            reasons.append('物业保洁地点')
+    return text, reasons
+
+
+def incidental_reason(title, texts):
+    """Re-evaluate saved notices against all available evidence, not stale hits."""
+    lines = [re.sub(r'[ \u3000\t]+', '', s) for s in texts if s]
+    remaining, reasons = incidental_context(title, '\n'.join(lines))
+    adjacent = bool(_ADJACENT_ONLY.search(remaining))
+    if not reasons and not adjacent:
+        return None
+    remaining = purchase_context(_ADJACENT_ONLY.sub(' ', remaining))
+    if TARGET.search(remaining) or HOTLINE_TARGET.search(remaining):
+        return None
+    if adjacent and not reasons:
+        return '仅见服务对象心理特点或人员配备，未明确采购心理服务'
+    return '仅命中' + '、'.join(reasons) + '，未定位独立的心理采购需求'
+
+
+def specialty_reason(texts):
+    """An independent positive anywhere in the notice/attachments vetoes exclusion."""
+    combined = '\n'.join(re.sub(r'\s+', '', s) for s in texts if s)
+    if not combined:
+        return None
+    disease, drill = SPECIALTY.search(combined), DRILL_SAND.search(combined)
+    if not (disease or drill):
+        return None
+    remaining = purchase_context(combined)
+    if TARGET.search(remaining) or HOTLINE_TARGET.search(remaining):
+        return None
+    return ('仅见专病治疗或躯体康复设备，未定位独立心理采购用途' if disease
+            else '仅见演练推演类沙盘，未定位心理沙盘或心理服务用途')
+
 def purchase_context(text):
     """Remove observed non-purchase senses without erasing actual training."""
     text = keyword_text(text)
+    if '生物反馈' in text:
+        text = SPECIALTY.sub(' ', text)
     # General employer liability in a tender is not a purchased service.
     text = re.sub(r'(?:工资|福利|食宿)[^。；\n]{0,36}人身安全[、，,及和与 ]+心理健康(?=等事项|等问题|等责任)', '', text)
     text = re.sub(r'核\s*心\s*理\s*念', '核心 理念', text)
@@ -48,7 +123,7 @@ def assess_relevance(title, blocks, *, body_available):
         raw = block.get('text', '')
         source_url = block.get('source_url') or block.get('url') or ''
         name_only = supplier_next and source_url == previous_url and re.fullmatch(r'[^:：|\n]{2,100}(?:公司|学会|协会|学校|中心|研究院|工作室)', raw.strip())
-        normalized = '' if name_only else purchase_context(raw)
+        normalized = '' if name_only else purchase_context(incidental_context(title, raw)[0])
         if facility_purchase:
             normalized = re.sub(r'(?:精神心理|心理|精神)(?:科|门诊)|精神卫生中心', '', normalized)
         supplier_next = bool(re.fullmatch(r'(?:供应商(?:名称)?(?:[（(]乙方[）)])?|中标单位(?:为)?|中选机构名称|成交供应商)\s*[:：|]?\s*', raw))

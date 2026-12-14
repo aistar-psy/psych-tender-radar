@@ -62,6 +62,7 @@ def supplier_name(value):
  name=re.sub(r'\s*[（(](?:加盖|盖)?(?:供应商)?(?:单位)?公?章[）)]\s*$','',name).strip()
  if not 3<=len(name)<=100 or re.search(r'详见|填写|名称|联系人|地址|资格|不得|应当|应具备|^/|^无$|项目编号|招标编号',name):return None
  compact=re.sub(r'\s+','',name)
+ if re.fullmatch(r'(?:供应商)?(?:统一)?社会信用代码(?:号)?|[A-Z0-9]{18}',compact):return None
  if re.fullmatch(r'(?:供应商|中标单位|成交供应商)?(?:联系)?地址|所在地',compact):return None
  if re.fullmatch(r'(?:成交价|成交金额|中标价|中标金额)(?:[（(](?:万|亿)?元[）)])?',compact):return None
  if re.fullmatch(r'[_*＊×—-]+|[（(]?(?:(?:加盖|盖)?(?:供应商)?(?:单位)?(?:公章|章)|全称及公章|供应商全称并加盖公章|单位性质|签字)[）)]?',compact):return None
@@ -158,7 +159,7 @@ def document_parts(d):
   out.append({'title':parsed.get('title') or d['analysis'].get('title'),'url':ev.get('url') or d['url'],'readAt':ev.get('fetched_at'),'sha256':ev.get('sha256'),'kind':'公告正文' if i==0 else '公开附件','text':text,'blocks':blocks,'contentType':ev.get('content_type'),'provider':ev.get('provider')})
  return out
 
-def enrich(projects,documents,out):
+def enrich(projects,documents,out,*,match_cache=None):
  by_url={d['url']:d for d in documents};parts={};out=Path(out);bodydir=out/'bodies';bodydir.mkdir(exist_ok=True)
  from .source_scan import load_catalog
  catalog=load_catalog()
@@ -190,10 +191,31 @@ def enrich(projects,documents,out):
   if p.get('sourceQuality')=='正文已取得' and not refs:
    p.update(sourceQuality='搜索线索待核验',amountEligible=False,detailStatus='历史页面仅有摘要或正文不可用，待追查原始发布源')
   body_obtained=p.get('sourceQuality')=='正文已取得'
+  if body_obtained and not p.get('buyer') and winners:
+   from .evidence_quality import result_buyers
+   buyers=set()
+   for part in parts.get(p['sourceUrl'],[]):
+    if part['kind']=='公告正文':buyers.update(result_buyers(part['text']))
+   if len(buyers)==1:
+    p['buyer']=buyers.pop()
+    if p['buyer'].endswith('教育局'):p['buyerType']='G/事业单位'
   matchblocks=allblocks if body_obtained else [{'text':x['text'],'locator':'search_snippet','source_url':x['url']} for x in p.get('parameters',[])]
-  hits=match_evidence(p['title'],matchblocks,p['sourceUrl'],'正文' if body_obtained else '搜索摘要待核验')
-  p.update(keywordVersion=load_recipes()['version'],matchEvidence=hits,matchedTerms=list(dict.fromkeys(h['term'] for h in hits)),matchPoints=list(dict.fromkeys(h['point'] for h in hits)),recipeIds=match_recipes(p['title'],'\n'.join(b['text'] for b in matchblocks)),winners=list({(w['name'],w['url']):w for w in winners}.values()),fullTexts=list({ref['path']:ref for ref in refs}.values()),procurementTime=purchase_time(allblocks,p.get('publishedAt')),sourceNames=list(dict.fromkeys(source_name(u) for u in urls)),sourceLinks=[{'name':source_name(u),'url':u} for u in urls])
-  p['relevance']=assess_relevance(p['title'],allblocks,body_available=bool(refs) and body_obtained)
+  # The same public text can occur in dozens of historical weekly snapshots.
+  # Memoize only within one export. Timestamps and amounts are still resolved per notice.
+  key=None
+  if match_cache is not None:
+   key=hashlib.sha256(json.dumps([p['title'],p['sourceUrl'],body_obtained,bool(refs),
+        load_recipes()['source_sha256'],matchblocks],ensure_ascii=False,sort_keys=True).encode()).digest()
+  if key is not None and key in match_cache:
+   from copy import deepcopy
+   hits,recipe_ids,relevance=deepcopy(match_cache[key])
+  else:
+   hits=match_evidence(p['title'],matchblocks,p['sourceUrl'],'正文' if body_obtained else '搜索摘要待核验')
+   recipe_ids=match_recipes(p['title'],'\n'.join(b['text'] for b in matchblocks))
+   relevance=assess_relevance(p['title'],allblocks,body_available=bool(refs) and body_obtained)
+   if key is not None:match_cache[key]=(hits,recipe_ids,relevance)
+  p.update(keywordVersion=load_recipes()['version'],matchEvidence=hits,matchedTerms=list(dict.fromkeys(h['term'] for h in hits)),matchPoints=list(dict.fromkeys(h['point'] for h in hits)),recipeIds=recipe_ids,winners=list({(w['name'],w['url']):w for w in winners}.values()),fullTexts=list({ref['path']:ref for ref in refs}.values()),procurementTime=purchase_time(allblocks,p.get('publishedAt')),sourceNames=list(dict.fromkeys(source_name(u) for u in urls)),sourceLinks=[{'name':source_name(u),'url':u} for u in urls])
+  p['relevance']=relevance
   if p['relevance']['status']!='related':p['amountEligible']=False
   read_links={x['url'] for x in refs}
   p['sourceTrace']=[{'fromUrl':t['from_url'],'url':t['to_url'],'label':t['link_text'],'kind':'公开附件' if t['kind']=='public_attachment' else '同名公告源头核实' if t['kind']=='verified_title_lookup' else '原文跳转链接','status':'已取得文本' if t['to_url'] in read_links else ('读取失败，待补抓' if t.get('status')=='read_failed' else '响应或跳转待核实')} for t in traces if t['from_url'] in urls]

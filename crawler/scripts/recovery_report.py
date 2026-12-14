@@ -147,7 +147,7 @@ def build(before_path,batch):
     page=page.replace('可汇总样本金额</th><th>记录数','可汇总样本金额</th><th>项目样本数')
     page=page.replace('<h2>本周市场概况</h2>', '<h2>本周市场概况</h2><p class="muted">按采购单位、完整项目编号和分包归并。编号或采购单位不明确时保留单条样本，可能仍有跨站重复。混合采购仅在心理部分金额明确时汇总。同一项目跨周有不同事件，周金额不可累加。</p>')
     if (public_dir(ROOT)/'project-review.html').exists():
-        page=page.replace('</h1>','</h1><a href="project-review.html">查看项目归并与金额复核案例 ↗</a>',1)
+        page=page.replace('</h1>','</h1><p><a href="insights.html">分项价格、日报对照与站内复查 ↗</a>　<a href="project-review.html">金额复核案例 ↗</a></p>',1)
     (public_dir(ROOT)/'recovery-report.html').write_text(page)
     def options(field):
         values=sorted({value for project in annual for value in project.get(field,[])})

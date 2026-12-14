@@ -85,7 +85,7 @@ def _html(data, url, out):
     for node in headings+([soup.title] if soup.title else []):
         value=node.get_text(' ',strip=True)
         if not value or GENERIC_TITLE.fullmatch(value): continue
-        if node.name!='title' and (re.match(r'^(?:\d+|[一二三四五六七八九十]+)[.、．]\s*',value) or re.fullmatch(r'(?:项目联系方式|采购人信息|采购代理机构信息|联系方式|项目基本情况)',value)):
+        if node.name!='title' and (re.match(r'^(?:\d+|[一二三四五六七八九十]+)\s*[.、．]\s*',value) or re.fullmatch(r'(?:项目联系方式|采购人信息|采购代理机构信息|联系方式|项目基本情况)',value)):
             continue
         titles.append(((bool(re.search(r'项目|采购|招标|磋商|中标|成交',value)),node.name!='title',len(value)),value,node))
     if titles:
@@ -93,6 +93,11 @@ def _html(data, url, out):
         out['title_evidence']={'text':out['title'],'locator':'html/'+title_node.name,'method':'heading'}
     else:
         out['title']=soup.title.get_text(' ',strip=True) if soup.title else ''
+    if location.hostname=='jsggzy.jszwfw.gov.cn':
+        heading=soup.select_one('h2.ewb-trade-h')
+        if heading and heading.get_text(strip=True):
+            out['title']=heading.get_text('',strip=True)
+            out['title_evidence']={'text':out['title'],'locator':'html/h2.ewb-trade-h','method':'heading'}
     for i,node in enumerate(soup.find_all(string=re.compile(r'发布时间|发布日期|公告日期|信息时间')),1):
         if root not in node.parents and len(node.strip())<250:
             value=str(node).strip()
@@ -110,7 +115,7 @@ def _html(data, url, out):
         if len(value)<=250 and re.search(r'\d{4}[年./-]\d{1,2}[月./-]\d{1,2}',value) and not re.search(r'服务|履约|部署|截止|开标|开启|响应|报名',value):
             _block(out,value,f'html/time-widget:{i}','metadata')
     for i,node in enumerate(soup.find_all('meta'),1):
-        if node.get('property',node.get('name','')) in ('article:published_time','publishdate','pubdate') and node.get('content'):
+        if str(node.get('property',node.get('name',''))).casefold() in ('article:published_time','publishdate','pubdate') and node.get('content'):
             _block(out,'发布时间：'+node['content'],f'html/meta:{i}','metadata')
     for a in soup.find_all('a', href=True):
         target = urljoin(url, a['href'])

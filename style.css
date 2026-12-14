@@ -31,3 +31,6 @@
 .amount-line{gap:10px}.amount-line strong{text-align:right;font-variant-numeric:tabular-nums}
 .observation-note a{color:var(--accent);text-underline-offset:3px}
 @media(max-width:600px){.topbar{min-height:0}.scope-bar{flex-wrap:wrap}.scope-bar>span{font-size:12px;line-height:1.5}.amount-line strong{overflow-wrap:anywhere}}
+@media(min-width:901px){.home-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}.home-shortcuts strong{font-size:clamp(18px,1.7vw,25px)}}
+@media(min-width:701px) and (max-width:900px){.home-shortcuts>a:nth-child(3){grid-column:1/-1;border-left:0;border-top:1px solid var(--line);padding-left:0}}
+button.region-chip{background:transparent;color:inherit;cursor:pointer}button.region-chip:hover,button.region-chip:focus-visible{background:var(--pale);color:var(--accent)}

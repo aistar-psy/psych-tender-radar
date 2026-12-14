@@ -41,9 +41,13 @@ def build_weekly_plan(sources,now):
         if original:
             q={**original,'source_id':'region-index-'+region,'region':region,'domain':None,'query':region+' "心理健康" after:'+start+' before:'+str((now+timedelta(days=1)).date()),'channel':'regional_original','native_pagination_complete':False,'counts_as_site_completion':False}
             q['id']=hashlib.sha256((q['query']+cfg['source_sha256']).encode()).hexdigest()[:24];regional.append(q)
-        for term in ('驻校社工','学生谈心谈话','社会与情感能力'):
+        for term in ('驻校社工','学校社会工作服务','学校社会工作专业服务','学生谈心谈话','社会与情感能力'):
             query=region+' "'+term+'" after:'+start+' before:'+str((now+timedelta(days=1)).date())
             adjacent.append({'id':hashlib.sha256(query.encode()).hexdigest()[:24],'channel':'adjacent_discovery','source_id':'region-index-'+region,'region':region,'query':query,'start':start,'end':end,'status':'not_executed','counts_as_original':False,'postfilter_required':True})
+    # With a 32-query budget all regions get one rotating, distinct topic.
+    groups=[adjacent[i:i+5] for i in range(0,len(adjacent),5)]
+    week=now.date().toordinal()//7
+    adjacent=interleave([rotate(rows,week+i) for i,rows in enumerate(groups)])
     return {'weekly_original':weekly,'annual_delta':annual,'regional_original':regional,'adjacent':adjacent,
         'version':cfg['version'],'recipe_sha256':cfg['source_sha256'],'budgets':{'weekly_original':192,'regional_original':32,'adjacent':32,'annual_delta':96},
         'limitation':'各预算只代表本轮上限；每条原式、字段和站内分页仍独立验收，不以单分支完成替代整条原式'}

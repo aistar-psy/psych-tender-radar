@@ -88,6 +88,9 @@ def _facts(text, values):
 
 def _material_update(old, row):
     if old.get('materialHash')==row['materialHash']:return False
+    # An old edition may receive a new primary notice without any price change.
+    if row.get('stageEvidence') and set(row['stageEvidence']) - set(old.get('stageEvidence') or []):
+        return True
     if 'materialFacts' in old:return old['materialFacts']!=row['materialFacts']
     # Legacy receipts have no full comparison data. Only compare retained fields.
     if old.get('reportedAmounts',[])!=row['reportedAmounts']:return True
@@ -98,10 +101,11 @@ def _material_update(old, row):
 
 def import_blocks(blocks, previous, now, reviewed=None):
     previous={r['id']:r for r in previous}
-    records={};aliases=defaultdict(set)
+    records={};aliases=defaultdict(set);directory_titles=defaultdict(set)
     for r in previous.values():
         for u in r.get('aliases',[r['url']]):
             if identity_url(u):aliases[canonical_url(u)].add(r['id'])
+            elif r.get('title'):directory_titles[(canonical_url(u),r['title'])].add(r['id'])
 
     def owners(urls, title, day):
         ids={key for u in urls for key in aliases.get(u,())}
@@ -120,6 +124,11 @@ def import_blocks(blocks, previous, now, reviewed=None):
         identity=[u for u in links if identity_url(u)]
         canonical=[canonical_url(u) for u in identity]
         known=next(iter(owners(canonical,title,day)),None)
+        # When a formerly accepted URL becomes a directory, keep the original
+        # intake ID only for the same exact title at that same directory.
+        if not identity:
+            same=directory_titles.get((canonical_url(links[0]),title),set())
+            if len(same)==1:known=next(iter(same))
         basis=canonical[0] if canonical else title+'|'+links[0]
         if not known and aliases.get(basis) and _part(title):basis+='|'+_part(title)
         key=(seed or {}).get('id') or known or 'intel-'+hashlib.sha256(basis.encode()).hexdigest()[:16]
@@ -127,6 +136,8 @@ def import_blocks(blocks, previous, now, reviewed=None):
             old=records.get(key,previous.get(key,{}))
             # First observation is source metadata; firstDiscoveredAt means this radar's intake time.
             retained=[] if seed else old.get('aliases',[])
+            if not identity and old.get('url') and identity_url(old['url']) and old['url'] in retained:
+                identity=[old['url']]
             records[key]={'id':key,'url':identity[0] if identity else links[0],'title':title,'aliases':list(dict.fromkeys(links+retained)),
                 'intelligenceType':kind(title,group),'scopeReason':'按每日巡检明确保留的心理采购/相邻用途线索，核验状态独立展示',
                 'published_at':None,'firstDiscoveredAt':old.get('firstDiscoveredAt',now),
@@ -199,6 +210,11 @@ def import_blocks(blocks, previous, now, reviewed=None):
             if m[0] not in timing:timing.append(m[0])
         row['reportedTimingNotes']=timing[:4]
         row['materialHash']=digest
+        row['stageEvidence']=sorted({
+            canonical_url(link['url']) for link in markdown_links(material)
+            if identity_url(link['url']) and re.search(r'合同页|合同公告|成交公告|中标公告|结果公告|更正公告|终止公告',link['title'])
+            and (urlsplit(link['url']).hostname or '').endswith(('.gov.cn','.edu.cn'))
+        })
         row['materialFacts']=_facts(material,values)
         if old and _material_update(old,row):row['importantUpdatedAt']=now
         row['diaryDates']=sorted(set(row['diaryDates']))

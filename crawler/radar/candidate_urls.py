@@ -21,9 +21,12 @@ def is_listing_url(url):
     if host in ('sxggzyjy.cn', 'www.sxggzyjy.cn') and path in ('', '/') and not parsed.query:
         return True
     if host == 'bidcenter.com.cn' or host.endswith('.bidcenter.com.cn'):
+        if path.startswith('/bidlist-'):return True
         if not parsed.query and re.fullmatch(r'/[a-z]{3,}/', path):
             return True
         return bool(re.match(r'^/(?:zhaobiao/(?:agencies_|areanew_|zbkeyw-)|hotlist-|enterprise/|newssearch(?:yz|zb)-|datelist-)', path))
+    if host == 'ixbang.com' or host.endswith('.ixbang.com'):
+        return path.startswith('/govbid/')
     if host == 'yfbzb.com' or host.endswith('.yfbzb.com'):
         return path.startswith(('/purchaser/', '/zbzt/'))
     if host == 'qianlima.com' or host.endswith('.qianlima.com'):

@@ -33,7 +33,7 @@ async function run(queueFile,outDir,workers=3){
         try{await page.waitForFunction(()=>document.body?.innerText.length>250,{},{timeout:3500})}catch{}
         const text=await page.locator('body').innerText({timeout:4000});
         const challenged=/人机验证|访问验证|安全验证|HumanMachineVerification|Access Denied|验证码|cf-chl-/.test(text)&&text.length<2200;
-        if(challenged)throw Error('access_challenge');
+        if(challenged||/人机验证|访问验证|安全验证|HumanMachineVerification/i.test(await page.title()))throw Error('access_challenge');
         if(response?.status()>=400)throw Error('HTTP_'+response.status());
         if(!allowed(page.url()))throw Error('non_public_redirect');
         const content=await page.content();if(Buffer.byteLength(content)>6*1024*1024)throw Error('body_limit');

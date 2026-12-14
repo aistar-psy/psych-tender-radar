@@ -43,6 +43,10 @@ def _verify_site(out, result, errors):
     stamp = data['builtAt']
     datetime.fromisoformat(stamp)
     result['builtAt'] = stamp
+    if 'href="insights.html"' in (out/'index.html').read_text():
+        review=(out/'insights.html').read_text() if (out/'insights.html').exists() else ''
+        if '数据更新 '+stamp not in review or not all('id="'+key+'"' in review for key in ('recall','lots','matches','ai')):
+            errors['insights_snapshot']+=1
     if not re.search(r'''<script\b[^>]*\bsrc=["'](?:\./)?data\.js(?:\?[^"']*)?["']''', (out / 'index.html').read_text()):
         errors['index_data'] += 1
     sop = _read_js(out / 'sop-data.js', 'RADAR_SOP')

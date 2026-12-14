@@ -44,7 +44,9 @@ SOP是操作规范。浏览器中的人工复核不是机器执行回执；配�
 - 保留原串C；另用母包词发现标题未写心理的大标，取得正文和附件后判断心理子包。每个来源同时只跑一个进程。
 - 聚合站公开分页上限、登录、会员、验证或加载失败均保留缺口；不把可见前500条当全部结果。
 - 正常浏览器脚本需按README准备Node、Playwright和Chrome；PLAYWRIGHT_MODULE使用实际安装位置。江西TLS兼容错误转正常官网浏览器，不关闭证书校验。
-- 每日巡检源Page通过连接器读取快照并导入，作为交叉发现通道；保留来源、观察日期、相同项目的不同公告阶段，不把日报摘要当公告正文。
+- 日报分组和江苏站内复核。已建立台账后先用 sync_diary.py --import-now 从本机 data/diary-intake/site-url.txt 读取首页，通过独立 Chrome 逐日核对正文、来源链接及完整分类卡片，不需要预先打开网页。江苏按官网日期字段检索，保留真实分页与断点。
+- 检查当次 browser-receipt.json 和 browser-selection.json 的完成状态、日期、最新期、卡片数及导入结果。旧期补录也须复查。临时失败自动重试一次，受限时停止，改查已连接的源 Page。两种方式都失败时注明缺口，保留离线副本和上次成功日期。日报地址、完整源材料和离线副本仅保存在本机。
+- 日报摘要仅作线索。掩码及点击查看不能作为项目编号，目录同名不能证明已找到公告。相同项目的采购、结果与合同分阶段核实。同编号的汇聚页不得清空独立结果公告。
 - 检索受限时按当日同版回执扣除已尝试的唯一原式分支，轮转补查剩余周增量和年度差异。单独记录网页索引返回的首批结果、错域和失败。站外检索结果不能证明站内分页已完成。
 
 产物：候选URL、真实标题、日期证据；逐站原式及分页日志，下一页断点。
@@ -56,11 +58,13 @@ SOP是操作规范。浏览器中的人工复核不是机器执行回执；配�
 在项目根目录运行；“本轮独立批次”等占位值须替换。
 
 ```sh
+.venv/bin/python scripts/sync_diary.py --import-now
 .venv/bin/python -m radar.source_scan --max-pages 8 --workers 4 --timeout 10
 .venv/bin/python -m radar.keyword_scan --phase weekly --max-queries 192 --max-pages 3
 .venv/bin/python -m radar.native_search --source ggzy-jiangxi --max-pages 80 --resume
 .venv/bin/python -m radar.native_search --source ggzy-shaanxi --max-pages 80 --resume
 .venv/bin/python scripts/prepare_browser_plans.py
+PLAYWRIGHT_MODULE=playwright node scripts/epoint_browser_search.cjs ggzy-jiangsu 80
 PLAYWRIGHT_MODULE=playwright node scripts/cq_browser_search.cjs
 PLAYWRIGHT_MODULE=playwright node scripts/jianyu_browser_search.cjs
 .venv/bin/python scripts/prepare_native_backfill.py
@@ -148,9 +152,12 @@ PLAYWRIGHT_MODULE=playwright node scripts/jianyu_browser_search.cjs
 ```sh
 .venv/bin/python -m unittest discover -s tests -v
 batch=$(TZ=Asia/Shanghai date +%Y%m%d)
+.venv/bin/python scripts/check_native_recall.py --batch "$batch"
 .venv/bin/python -m radar.web_export
 .venv/bin/python scripts/refresh_intelligence.py
+.venv/bin/python scripts/review_lots.py --batch "$batch"
 .venv/bin/python scripts/build_weekly_audit.py
+.venv/bin/python scripts/build_insights.py
 .venv/bin/python scripts/recovery_report.py --before "data/intelligence/snapshots/${batch}-start/before.js" --batch "$batch"
 .venv/bin/python -m radar.sop_export
 .venv/bin/python scripts/check_public_release.py

@@ -41,7 +41,12 @@ def collect(root,seeds,projects=None):
         title=doc.get('title','')
         portal=not re.search(r'公告|公示|采购项目|意向|更正|中标|成交|询价|磋商|比选|需求',title) and bool(re.search(r'公共资源交易|招标采购办公室|招标采购管理中心|政府采购网',title))
         listing=not identity_url(r['url']) or portal or title.strip()=='项目公告一览' or is_listing_url(r['url']) or any(t in r['url'] for t in ['/zhongbiaodanweilist-','/sydwndbggs/','/industry/','/enterprise/','scjgj.beijing.gov.cn/bsfw/'])
-        masked=masked_summary(doc.get('text',''),r['url'])
+        body=doc.get('text','')
+        # A syndication page can return HTTP 200 but contain only a list of
+        # recommended notices, or the verification/loading screen.
+        if 'arrbid.com/' in r['url'] and not re.search(r'公告正文|项目概况|项目基本情况|采购人信息|合同主要信息|中标（成交）信息',body):
+            listing=True
+        masked=masked_summary(body,r['url'])
         valid=bool(analysis.get('is_procurement') and analysis.get('content_status')=='available' and analysis.get('relevance',{}).get('status')=='related' and len(doc.get('text',''))>=300 and not listing and not masked)
         readable=analysis.get('content_status')=='available' and len(doc.get('text',''))>=300 and not listing and not masked
         results.append({**r,'analysis':analysis,'blocks':doc.get('blocks',[]),'text':doc.get('text',''),'text_chars':len(doc.get('text','')),'validBody':valid,'readableBody':readable,'rejectedReason':'listing_or_portal' if listing else 'masked_or_member_summary' if masked else None})

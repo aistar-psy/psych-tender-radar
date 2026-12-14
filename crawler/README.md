@@ -2,15 +2,20 @@
 
 ## 周报生成与核对
 
+本机运行 `.venv/bin/python scripts/sync_diary.py` 可检查日报日期、原文链接、分类卡片和增量，生成可按日期和关键词查阅的本机副本。已建立台账的周任务添加 `--import-now`。日报入口保存在本机 data/diary-intake/site-url.txt，也可通过 `--site` 提供获授权的首页。需安装 Chrome、Node 和 Playwright，非默认模块路径可用 PLAYWRIGHT_MODULE 指定。
+
 采集前保留上期有效的 `publish/data.js` 到 `data/intelligence/snapshots/YYYYMMDD-start/before.js`，同批次重试保留初始文件。按[每周 SOP](docs/每周采集SOP.md)执行采集。搜索引擎受限时运行 `scripts/prepare_index_fallback.py`，使用剩余查询计划补检，记录真实回执。
 
 取证与缓存重放完成后，按以下顺序执行。日期和路径使用当轮北京时间，保留其他批次的原始证据。
 
 ```sh
 batch=$(TZ=Asia/Shanghai date +%Y%m%d)
+.venv/bin/python scripts/check_native_recall.py --batch "$batch"
 .venv/bin/python -m radar.web_export
 .venv/bin/python scripts/refresh_intelligence.py
+.venv/bin/python scripts/review_lots.py --batch "$batch"
 .venv/bin/python scripts/build_weekly_audit.py
+.venv/bin/python scripts/build_insights.py
 .venv/bin/python scripts/recovery_report.py --before "data/intelligence/snapshots/${batch}-start/before.js" --batch "$batch"
 .venv/bin/python -m radar.sop_export
 .venv/bin/python scripts/check_public_release.py

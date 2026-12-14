@@ -66,7 +66,8 @@ def integrate(data,seeds,evidence,out,now,previous=None,receipts=None):
     by_id={p['id']:p for p in projects};by_url={canonical_url(u):p for p in projects for u in [p.get('sourceUrl')]+[e.get('url') for e in p.get('events',[])] if u and identity_url(u)}
     fetched={canonical_url(r['url']):r for r in evidence}
     rejected={canonical_url(r['url']) for r in evidence if r.get('rejectedReason')=='listing_or_portal'}
-    prior_id={p['id']:p for p in (previous or {}).get('archiveProjects',[])}
+    from .store import placeholder_identity
+    prior_id={p['id']:p for p in (previous or {}).get('archiveProjects',[]) if not placeholder_identity(p)}
     prior_url={canonical_url(u):p for p in prior_id.values() for u in [p.get('sourceUrl')]+[e.get('url') for e in p.get('events',[])] if u and identity_url(u)}
     added=0;linked=0
     for seed in seeds:
@@ -89,15 +90,31 @@ def integrate(data,seeds,evidence,out,now,previous=None,receipts=None):
         # A multi-notice project page must not mix intent, tender and result fields.
         numbers={re.sub(r'[^a-z0-9]','',r.get('analysis',{}).get('project_number')or'',flags=re.I).lower() for r in reads}
         numbers={n for n in numbers if len(n)>=10}
-        multi=shared or any('czju.suzhou.gov.cn/zfcg/html/project/' in r['url'] for r in reads) or len(numbers)>1
+        portal=any('czju.suzhou.gov.cn/zfcg/html/project/' in r['url'] for r in reads)
+        # A city timeline may contain several stages. It cannot replace a
+        # separately saved result on the provincial exchange for the same ID.
+        primary=(existing or {}).get('sourceUrl') or ''
+        public_number=re.sub(r'[^a-z0-9]','',(existing or {}).get('number') or '',flags=re.I).lower()
+        keep_result=(portal and not shared and public_number and numbers=={public_number}
+            and primary.startswith('https://jsggzy.jszwfw.gov.cn/jyxx/003004/003004006/')
+            and existing.get('sourceQuality')=='正文已取得'
+            and any(ref.get('kind')=='公告正文' and ref.get('url')==primary for ref in existing.get('fullTexts',[]))
+            and any(e.get('url')==primary and e.get('type') in ('中标公告','成交公告') for e in existing.get('events',[])))
+        if keep_result:
+            reads=[r for r in reads if r['url']==primary]
+            portal=False
+        multi=shared or portal or len(numbers)>1
         best=max(reads,key=lambda r:(r.get('analysis',{}).get('published_at')or'',r.get('text_chars',len(r.get('text','')))),default=None)
         a=best.get('analysis',{}) if best else {}
         version=hashlib.sha256(json.dumps(sorted((r['url'],r.get('sha256')) for r in reads)).encode()).hexdigest() if reads else None
         observation=seed.get('intelligenceType','待核线索')
+        if keep_result and observation=='待核线索':observation='心理采购'
         if best and observation not in ('相邻需求','政策/应用观察') and not multi:observation='心理采购'
         if ADJACENT.search(seed['title']) and not any(re.search(r'心理|心育',r.get('text','')) for r in reads):observation='相邻需求'
         if existing:
             p=existing;linked+=1
+            if not identity_url(p.get('sourceUrl') or '') and identity_url(seed['url']) and not p.get('fullTexts'):
+                p['sourceUrl']=seed['url']
             if any(canonical_url(f.get('url','')) in rejected for f in p.get('fullTexts',[])):
                 p['fullTexts']=[f for f in p.get('fullTexts',[]) if canonical_url(f.get('url','')) not in rejected]
                 p['events']=[e for e in p.get('events',[]) if canonical_url(e.get('url','')) not in rejected]

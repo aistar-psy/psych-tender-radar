@@ -55,6 +55,9 @@ def _buyer(blocks,url):
 def project_number_text(value):
     if value is None:
         return None
+    compact=re.sub(r'\s+', '', str(value))
+    if re.search(r'点击查看|登录(?:后)?查看|开通会员|仅会员|[＊*×]{2,}',compact) or re.fullmatch(r'[#＊*×_-]+|暂无|未公开|未提供|无',compact):
+        return None
     if re.fullmatch(r'公告类型|发布时间|产品名称|申报学院|所属领域|采购条目名称|(?:采购)?项目名称|采购单位|采购人|项目编号|预算金额|合同名称', re.sub(r'[\s:：]', '', value)):
         return None
     depth = 0
