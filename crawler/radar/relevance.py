@@ -7,7 +7,7 @@ Missing evidence is quarantined for review; it does not prove market absence.
 import re
 from .search_recipes import keyword_text
 
-VERSION = '2026-11-30.2'
+VERSION = '2026-12-14.2'
 TARGET = re.compile(
     r'心理|心育|精神卫生|精神健康|精神障碍|精神测评|抑郁|焦虑|孤独症|自闭症|多动症|'
     r'情绪(?:调节|识别|训练|管理|疏导|宣泄|问题|监测)|无感式情感分析|压力管理|危机干预|'
@@ -23,8 +23,11 @@ HOTLINE_TARGET = re.compile(r'(?<![\d.])(?:12355|12356)(?![\d.]|(?:万|亿)?元)
 def purchase_context(text):
     """Remove observed non-purchase senses without erasing actual training."""
     text = keyword_text(text)
+    # General employer liability in a tender is not a purchased service.
+    text = re.sub(r'(?:工资|福利|食宿)[^。；\n]{0,36}人身安全[、，,及和与 ]+心理健康(?=等事项|等问题|等责任)', '', text)
     text = re.sub(r'核\s*心\s*理\s*念', '核心 理念', text)
-    text = re.sub(r'中心理(?=化|$)', '中心 理', text)
+    text = re.sub(r'中心理(?=化|论计算|$)', '中心 理', text)
+    text = re.sub(r'研究中心\s*理(?=论)', '研究中心 理', text)
     text = re.sub(r'(?:急切|急躁|消费|从众|投机|侥幸)心理(?!\s*(?:测评|测试|评估|实验|研究|课程|教学|培训|咨询|辅导|学))|心理(?:价位|预期|准备)(?!\s*(?:测评|测试|评估|实验|研究|课程|教学|培训|咨询|辅导))', '', text)
     text = re.sub(r'(?:具备|具有|应有|拥有|强大|良好|较强|较好)(?:良好|强大|较强|较好)?的?(?:心理素质|情绪管理能力)(?!\s*(?:培训|课程|训练|提升))', '', text)
     # A comma-separated general-library genre is not an identified mental-health subpackage.

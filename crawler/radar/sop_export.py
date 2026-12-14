@@ -4,14 +4,58 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from .search_recipes import clauses
+from .source_matrix import QUERY_PENDING, QUERY_SUCCEEDED, QUERY_UNVERIFIED, receipt_date
 from .paths import public_dir
 
 ROOT=Path(__file__).resolve().parents[1]
-SUCCEEDED={'ok','empty','executed','completed','completed_with_candidates','completed_no_relevant_candidates','completed_empty_results','completed_no_new_original_match','completed_listing_only'}
+SUCCEEDED=QUERY_SUCCEEDED-QUERY_UNVERIFIED
+
+
+def execution_report(reports,built_at):
+    """A recovery-only result may have the same timestamp as the final report."""
+    day=receipt_date({'date':built_at})
+    if not day:return {}
+    matching=[]
+    for report in reports:
+        execution=report.get('weeklyExecution')
+        if report.get('builtAt')!=built_at or not execution:continue
+        if execution.get('date',day)!=day or receipt_date(execution) not in (day,None):continue
+        matching.append(report)
+    return max(matching,key=lambda r:(bool(r['weeklyExecution'].get('vocabulary')),
+                                     r['weeklyExecution'].get('executed_at') or ''),default={})
+
+
+def query_summary(queries,digest,built_at):
+    """Count dated attempts for the displayed snapshot, never native coverage."""
+    day=receipt_date({'date':built_at})
+    attempts=successes=unverified=history=regional=0
+    for row in queries:
+        if row.get('recipe_sha256')!=digest or row.get('recipe_id') not in tuple('ABCDEF') or not row.get('atom_id'):continue
+        status=row.get('status')
+        if not status or status in QUERY_PENDING or row.get('counts_as_original') is False:continue
+        channel=row.get('channel')
+        if channel in ('mother_bundle','mother_bundle_wide','adjacent_discovery'):continue
+        date=receipt_date(row)
+        if not day or not date or date>day:continue
+        if date<day:
+            if channel!='regional_original' and status in SUCCEEDED:history+=1
+            continue
+        if row.get('end') and row['end']!=day:continue
+        if channel=='regional_original':
+            regional+=1
+            continue
+        if row.get('counts_as_site_completion') is False:continue
+        attempts+=1
+        successes+=status in SUCCEEDED
+        unverified+=status in QUERY_UNVERIFIED
+    return {'asOf':day,'queriesAttempted':attempts,'queriesExecuted':successes,
+            'unverifiedIndexQueries':unverified,'failedQueries':attempts-successes-unverified,
+            'regionalAttempts':regional,'historicalQueriesExecuted':history,
+            'status':'partial' if successes else 'attempted_unverified' if attempts else 'planned_not_executed',
+            'annualComplete':False}
 
 def build_payload(config,snapshot,sop,report,queries,migration):
     digest=config['source_sha256']
-    successful=[q for q in queries if q.get('recipe_sha256')==digest and q.get('status') in SUCCEEDED and q.get('atom_id') and q.get('recipe_id') in tuple('ABCDEF')]
     rows=snapshot.get('archiveProjects',[]);period=snapshot.get('yearRange',{})
     if period.get('start') and period.get('end'):
         from .intelligence import in_period
@@ -24,11 +68,11 @@ def build_payload(config,snapshot,sop,report,queries,migration):
             'recipes':[{k:r[k] for k in ('id','name','syntax','field')}|{'atoms':len(clauses(r['syntax']))} for r in config['recipes']]},
         'lastDataset':{'builtAt':snapshot.get('builtAt'),'yearRange':period,'weekRange':snapshot.get('weekRange',{}),
             'records':len(rows),'bodies':sum(p.get('sourceQuality')=='正文已取得' for p in rows),
-            'extractionVersions':sorted({p['keywordVersion'] for p in rows if p.get('keywordVersion')}),
+            'extractionVersions':sorted({v for p in rows for v in p.get('extractionVersions') or [p.get('keywordVersion')] if v}),
             'executionVersion':vocabulary.get('version'),'executionSha256':vocabulary.get('source_sha256')},
         'migration':{'from':migration.get('from'),'to':config['version'],'addedTerms':migration.get('addedTerms',[]),
             'removedTerms':migration.get('removedTerms',[]),'changedRecipes':migration.get('changedRecipes',[]),
-            'queriesExecuted':len(successful),'status':'partial' if successful else 'planned_not_executed','annualComplete':False},
+            **query_summary(queries,digest,snapshot.get('builtAt'))},
         'sop':sop}
 
 def export(root=None,out=None):
@@ -37,7 +81,7 @@ def export(root=None,out=None):
     config=read(root/'config/search_recipes.json');sop=read(root/'config/sop.json');migration=read(root/'config/vocabulary_migration.json')
     text=(out/'data.js').read_text();snapshot=json.loads(text[text.index('{'):text.rfind(';')])
     reports=[read(f) for f in (root/'data/recovery').glob('*/result.json')]
-    report=next((r for r in reports if r.get('builtAt')==snapshot.get('builtAt')), {})
+    report=execution_report(reports,snapshot.get('builtAt'))
     queries=[]
     for f in (root/'data/external-discovery').glob('*_queries.json'):
         obj=read(f)

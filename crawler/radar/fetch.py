@@ -15,7 +15,10 @@ def canonical_url(url):
     p = urlsplit(url.strip())
     query = [(k,v) for k,v in parse_qsl(p.query, keep_blank_values=True)
              if not k.lower().startswith('utm_') and k.lower() not in ('spm','from')]
-    return urlunsplit((p.scheme.lower(),p.netloc.lower(),p.path or '/',urlencode(query),''))
+    # Hash router paths identify distinct public notices. Ordinary anchors
+    # such as PDF page locators still refer to a single downloaded document.
+    route = p.fragment if p.fragment.startswith(('/', '!/')) else ''
+    return urlunsplit((p.scheme.lower(),p.netloc.lower(),p.path or '/',urlencode(query),route))
 
 class Fetcher:
     def __init__(self, interval=1.0, timeout=15, max_bytes=20*1024*1024, retries=1):

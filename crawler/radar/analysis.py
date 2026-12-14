@@ -55,6 +55,8 @@ def _buyer(blocks,url):
 def project_number_text(value):
     if value is None:
         return None
+    if re.fullmatch(r'公告类型|发布时间|产品名称|申报学院|所属领域|采购条目名称|(?:采购)?项目名称|采购单位|采购人|项目编号|预算金额|合同名称', re.sub(r'[\s:：]', '', value)):
+        return None
     depth = 0
     for index, character in enumerate(value):
         if character in ('(', '（'):
@@ -126,7 +128,16 @@ def analyze_document(doc: dict, url: str, now: str) -> dict:
     result={'title':doc.get('title',''),'project_number':None,'published_at':None,'deadline':None,'category':category,'category_evidence':evidence,'products':[],'parameters':[],'amounts':[],'warnings':warnings}
     result['buyer'],result['buyer_evidence']=_buyer(blocks,url)
     notice_types=('更正公告','终止公告','废标公告','中标（成交）结果公告','成交结果公告','中标结果公告','成交公告','中标公告','中标公示','中标通知书','合同公告','采购意向','招标计划','竞争性磋商公告','竞争性谈判公告','询价公告','招标公告','招标通告','采购信息公告','采购公告','采购通告','采购公示')
-    result['notice_type']=next((kind for source in (title,corpus) for kind in notice_types if kind in source),None)
+    # Links to related notices and tender boilerplate often mention an
+    # amendment or failed bid. Prefer the document's own heading.
+    result['notice_type']=next((kind for kind in notice_types if kind in title),None)
+    if not result['notice_type']:
+        result['notice_type']=next((kind for kind in ('流标公告','磋商公告','谈判公告','竞价公告','比选公告','遴选公告') if kind in title),None)
+    if not result['notice_type'] and '结果公告' in title and not re.search(r'候选|流标|废标|终止|更正|变更',title):
+        if re.search(r'(?:成交|中标)供应商|供应商名称|中标[（(]成交[）)]信息|中标金额|成交金额',corpus):
+            result['notice_type']='成交结果公告'
+    if not result['notice_type']:
+        result['notice_type']=next((kind for kind in notice_types if kind in corpus),None)
     if '结果公示' in title and not re.search(r'候选|废标|终止|更正',title) and re.search(r'成交结果信息|中标[（(]成交[）)]信息|中标单位为\s*[:：]',corpus): result['notice_type']='成交结果公告'
     if not result['notice_type'] and '采购项目结果公告' in title and not re.search(r'候选|废标|终止|更正',title) and re.search(r'成交供应商(?:名称)?\s*[:：]',corpus):
         result['notice_type']='成交结果公告'

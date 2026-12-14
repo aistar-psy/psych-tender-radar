@@ -19,7 +19,8 @@ def run(base_snapshot=None):
     folder=ROOT/'data/intelligence/snapshots'/now.strftime('%Y%m%dT%H%M%S');folder.mkdir(parents=True)
     shutil.copy2(file,folder/'before.js')
     seeds=json.loads((ROOT/'data/intelligence/watchlist.json').read_text());evidence=collect(ROOT,seeds,data.get('archiveProjects',[]))
-    integrate(data,seeds,evidence,out,now.isoformat())
+    from radar.recovery import latest_receipts
+    integrate(data,seeds,evidence,out,now.isoformat(),receipts=latest_receipts(ROOT))
     from radar.evidence_quality import sanitize_public_evidence
     sanitize_public_evidence(data,out,now.isoformat())
     data.update(builtAt=now.isoformat(),yearRange={'start':str((now-timedelta(days=364)).date()),'end':str(now.date())},weekRange={'start':str((now-timedelta(days=now.weekday())).date()),'end':str(now.date())})
@@ -27,7 +28,12 @@ def run(base_snapshot=None):
     candidates={}
     for f in (ROOT/'data/external-discovery').glob('*combined.json'):
         candidates.update({r['url']:r for r in json.loads(f.read_text()) if r.get('url')})
-    candidates.update({r['url']:r for r in seeds})
+    from radar.snapshot_metrics import attach_metrics
+    from radar.fetch import canonical_url
+    from radar.extraction_history import preserve_versions
+    preserve_versions(data,ROOT)
+    attach_metrics(data,out)
+    candidates.update({canonical_url(u):r for r in seeds for u in r.get('aliases',[r['url']])})
     data['sourceCoverage']=matrix(data['archiveProjects'],candidates)
     encoded=json.dumps(redact_public(data),ensure_ascii=False,separators=(',',':')).replace('<','\\u003c').replace('>','\\u003e')
     temp=file.with_suffix('.tmp');temp.write_text('window.RADAR_DATA = '+encoded+';\n');temp.replace(file)

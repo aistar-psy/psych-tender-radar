@@ -26,3 +26,8 @@
 .original-notice-link{display:flex;width:fit-content;align-items:center;margin:16px 0 0;padding:10px 15px;background:var(--accent);color:var(--white);font-size:13px;text-decoration:none;border:1px solid var(--accent)}
 .original-notice-link:hover{background:var(--ink);border-color:var(--ink)}
 @media(max-width:700px){.project-row{grid-template-columns:26px minmax(0,1fr) 38px}.project-row .project-finance{grid-column:2}.project-row .row-arrow{grid-column:3;grid-row:1}.dialog-title{font-size:24px}}
+
+.topbar label[hidden],#view-coverage [hidden]{display:none!important}
+.amount-line{gap:10px}.amount-line strong{text-align:right;font-variant-numeric:tabular-nums}
+.observation-note a{color:var(--accent);text-underline-offset:3px}
+@media(max-width:600px){.topbar{min-height:0}.scope-bar{flex-wrap:wrap}.scope-bar>span{font-size:12px;line-height:1.5}.amount-line strong{overflow-wrap:anywhere}}

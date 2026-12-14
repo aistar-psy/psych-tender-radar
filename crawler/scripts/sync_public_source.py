@@ -13,6 +13,8 @@ def sync():
  legacy.write_text(json.dumps(rows,ensure_ascii=False,indent=2)+'\n')
  for name in ('index.html','style.css','app.js','sources.js','sop.html','sop.css','sop.js','sop-state.js','sop-data.js','sop-offline.html'):
   (dest/'publish').mkdir(exist_ok=True);shutil.copy2(public/name,dest/'publish'/name)
+ if (public/'project-review.html').is_file():
+  shutil.copy2(public/'project-review.html',dest/'publish/project-review.html')
  invalid=[]
  for path in dest.rglob('*'):
   if path.is_file() and path.suffix in ('.md','.json','.py','.js','.cjs','.html','.css','.yml','.txt','.sh'):

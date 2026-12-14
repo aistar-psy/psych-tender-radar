@@ -11,8 +11,44 @@ class SopExportTests(unittest.TestCase):
  def test_matching_query_is_partial_progress_not_annual_completion(self):
   c={'version':'V1.7','updated':'2026-10-26','source_sha256':'new','recipes':[],'families':[]}
   q=[{'recipe_sha256':'new','status':'completed_with_candidates','atom_id':'A.001','recipe_id':'A'},{'recipe_sha256':'old','status':'ok'},{'recipe_sha256':'new','status':'ok','channel':'mother_bundle_wide','recipe_id':'C'},{'recipe_sha256':'new','status':'not_executed'}]
-  out=build_payload(c,{'archiveProjects':[]},{'steps':[]},{},q,{})
+  q[0]['executed_at']='2026-10-26T09:00:00+08:00'
+  out=build_payload(c,{'archiveProjects':[],'builtAt':'2026-10-26T10:00:00+08:00'},{'steps':[]},{},q,{})
   self.assertEqual(out['migration']['queriesExecuted'],1);self.assertEqual(out['migration']['status'],'partial');self.assertFalse(out['migration']['annualComplete'])
+
+ def test_current_receipts_match_beijing_day_and_vocabulary(self):
+  config={'version':'V1.7','updated':'2026-10-26','source_sha256':'new','recipes':[],'families':[]}
+  snapshot={'archiveProjects':[],'builtAt':'2026-12-14T10:00:00+08:00'}
+  row={'recipe_sha256':'new','status':'ok','atom_id':'A.001','recipe_id':'A','end':'2026-12-14'}
+  queries=[row,dict(row,checked_at='2026-12-13T16:01:00Z',status='executed_index'),
+           dict(row,status='irrelevant_results'),dict(row,status='not_executed'),
+           dict(row,recipe_sha256='previous'),dict(row,end='2026-12-07'),
+           dict(row,channel='mother_bundle_wide'),dict(row,channel='adjacent_discovery'),
+           dict(row,counts_as_original=False),dict(row,channel='regional_original'),
+           dict(row,end=None),dict(row,end='2026-12-20')]
+  out=build_payload(config,snapshot,{}, {},queries,{})['migration']
+  self.assertEqual((out['queriesAttempted'],out['queriesExecuted'],out['unverifiedIndexQueries'],out['failedQueries']),(3,1,1,1))
+  self.assertEqual(out['historicalQueriesExecuted'],1)
+  self.assertEqual(out['regionalAttempts'],1)
+  self.assertFalse(out['annualComplete'])
+
+ def test_history_and_unverified_only_cannot_claim_current_success(self):
+  cfg={'version':'V1.7','updated':'2026-10-26','source_sha256':'new','recipes':[],'families':[]}
+  snapshot={'archiveProjects':[],'builtAt':'2026-12-14T10:00:00+08:00'}
+  prior={'recipe_sha256':'new','status':'ok','atom_id':'A.001','recipe_id':'A','end':'2026-12-07'}
+  old=build_payload(cfg,snapshot,{},{},[prior],{})['migration']
+  self.assertEqual((old['queriesAttempted'],old['queriesExecuted'],old['status']),(0,0,'planned_not_executed'))
+  unverified=dict(prior,end='2026-12-14',status='executed_index')
+  new=build_payload(cfg,snapshot,{},{},[prior,unverified],{})['migration']
+  self.assertEqual((new['queriesAttempted'],new['queriesExecuted'],new['status']),(1,0,'attempted_unverified'))
+
+ def test_choose_weekly_execution_for_exact_snapshot(self):
+  from radar.sop_export import execution_report
+  stamp='2026-12-14T10:00:00+08:00'
+  selected={'builtAt':stamp,'weeklyExecution':{'date':'2026-12-14','vocabulary':{'version':'V1.7'}}}
+  reports=[{'builtAt':stamp},dict(selected,builtAt='2026-12-14T09:00:00+08:00'),
+           {'builtAt':stamp,'weeklyExecution':{'date':'2026-12-07'}},selected]
+  self.assertEqual(execution_report(reports,stamp),selected)
+  self.assertEqual(execution_report(reports[:-1],stamp),{})
 
 class SopStateTests(unittest.TestCase):
  def test_large_valid_backup_roundtrips_through_export_and_import(self):

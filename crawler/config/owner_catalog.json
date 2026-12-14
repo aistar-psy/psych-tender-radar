@@ -993,5 +993,695 @@
     "discovery_mode": "notice_seed",
     "registered_at": "2026-12-07",
     "limitation": "已核实具体公开公告；未完成站内原式与分页"
+  },
+  {
+    "id": "publisher-2d7bb6365b8e",
+    "name": "cg.bnu.edu.cn（日报新增官方发布来源）",
+    "url": "https://cg.bnu.edu.cn/",
+    "domains": [
+      "cg.bnu.edu.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://cg.bnu.edu.cn/",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-ab87c8349161",
+    "name": "ggzy.ht.gov.cn（日报新增官方发布来源）",
+    "url": "https://ggzy.ht.gov.cn/",
+    "domains": [
+      "ggzy.ht.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://ggzy.ht.gov.cn/jyxx/001004/001004001/20261210/1fee4abd-c23c-43b1-981b-4b11605a32e3.html",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-d32e36c92e73",
+    "name": "ggzy.zjj.gov.cn（日报新增官方发布来源）",
+    "url": "https://ggzy.zjj.gov.cn/",
+    "domains": [
+      "ggzy.zjj.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://ggzy.zjj.gov.cn/",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-ff94af17a824",
+    "name": "ggzyjy.xuancheng.gov.cn（日报新增官方发布来源）",
+    "url": "https://ggzyjy.xuancheng.gov.cn/",
+    "domains": [
+      "ggzyjy.xuancheng.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://ggzyjy.xuancheng.gov.cn/xcspfront/zfcg/017006/017006005/20260915/bc4805b5-a142-4077-ada8-7ee88f8521f4.html",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-332c8fcb15bd",
+    "name": "jiaozuo.zfcg.henan.gov.cn（日报新增官方发布来源）",
+    "url": "https://jiaozuo.zfcg.henan.gov.cn/",
+    "domains": [
+      "jiaozuo.zfcg.henan.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://jiaozuo.zfcg.henan.gov.cn/jiaozuo/content?bz=1&channelCode=H691402&infoId=2051420",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-71a829bf7ecb",
+    "name": "jyt.fujian.gov.cn（日报新增官方发布来源）",
+    "url": "https://jyt.fujian.gov.cn/",
+    "domains": [
+      "jyt.fujian.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://jyt.fujian.gov.cn/gzcy/yjzj/detail.htm?id=46195",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-9025d1e37d79",
+    "name": "kxyjy.scnu.edu.cn（日报新增官方发布来源）",
+    "url": "https://kxyjy.scnu.edu.cn/",
+    "domains": [
+      "kxyjy.scnu.edu.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://kxyjy.scnu.edu.cn/a/20261124/503.html",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-bfb4312f1cf9",
+    "name": "kyb.bnuzh.edu.cn（日报新增官方发布来源）",
+    "url": "https://kyb.bnuzh.edu.cn/",
+    "domains": [
+      "kyb.bnuzh.edu.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://kyb.bnuzh.edu.cn/tzgg/sbtz/acf00a794de1430ab3da1503a896ffdc.htm",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-8768d9bb573f",
+    "name": "m.yuxi.gov.cn（日报新增官方发布来源）",
+    "url": "https://m.yuxi.gov.cn/",
+    "domains": [
+      "m.yuxi.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://m.yuxi.gov.cn/yxs/ztb/20261209/1693228.html",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-3d2b89dbb5cb",
+    "name": "m.zgggw.gov.cn（日报新增官方发布来源）",
+    "url": "https://m.zgggw.gov.cn/",
+    "domains": [
+      "m.zgggw.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://m.zgggw.gov.cn/e/wap/show.php?bclassid=0&cid=394&classid=488&cpage=0&id=23959&style=0",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-a488629ce9ca",
+    "name": "news.blcu.edu.cn（日报新增官方发布来源）",
+    "url": "https://news.blcu.edu.cn/",
+    "domains": [
+      "news.blcu.edu.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://news.blcu.edu.cn/info/1022/47388.htm",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-7ef65d5c13f7",
+    "name": "news.hust.edu.cn（日报新增官方发布来源）",
+    "url": "https://news.hust.edu.cn/",
+    "domains": [
+      "news.hust.edu.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://news.hust.edu.cn/info/1003/60279.htm",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-2e62cef46f74",
+    "name": "news.xidian.edu.cn（日报新增官方发布来源）",
+    "url": "https://news.xidian.edu.cn/",
+    "domains": [
+      "news.xidian.edu.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://news.xidian.edu.cn/info/1371/322906.htm",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-d8eac43c245f",
+    "name": "pyssfq.zfcg.henan.gov.cn（日报新增官方发布来源）",
+    "url": "https://pyssfq.zfcg.henan.gov.cn/",
+    "domains": [
+      "pyssfq.zfcg.henan.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://pyssfq.zfcg.henan.gov.cn/henan/content?channelCode=H601301&infoId=2044932",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-68d4053946c9",
+    "name": "scjgj.beijing.gov.cn（日报新增官方发布来源）",
+    "url": "https://scjgj.beijing.gov.cn/",
+    "domains": [
+      "scjgj.beijing.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://scjgj.beijing.gov.cn/bsfw/bmfw/bzhzl/bzhsdsf/202603/t20260312_4555975.html",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-2db93c05e0c5",
+    "name": "szwomen.suzhou.gov.cn（日报新增官方发布来源）",
+    "url": "https://szwomen.suzhou.gov.cn/",
+    "domains": [
+      "szwomen.suzhou.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://szwomen.suzhou.gov.cn/szsfnlhh/gklm/202612/41d1325af3c844a28226c10575a9fb8a.shtml",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-9990bdac69bc",
+    "name": "wdea.bnu.edu.cn（日报新增官方发布来源）",
+    "url": "https://wdea.bnu.edu.cn/",
+    "domains": [
+      "wdea.bnu.edu.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://wdea.bnu.edu.cn/Home/xwydt/lmxw/b61c229dd9144fdfaca4e46dce33bc65.htm",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-dc153fd6c970",
+    "name": "wjw.shanxi.gov.cn（日报新增官方发布来源）",
+    "url": "https://wjw.shanxi.gov.cn/",
+    "domains": [
+      "wjw.shanxi.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://wjw.shanxi.gov.cn/tzgg/sjzcwj/202611/t20261127_10268270.shtml",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-dec0713c25d7",
+    "name": "www.ahjx.gov.cn（日报新增官方发布来源）",
+    "url": "https://www.ahjx.gov.cn/",
+    "domains": [
+      "www.ahjx.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.ahjx.gov.cn/OpennessContent/show/3845227.html",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-4eec32d24ecc",
+    "name": "www.beijing.gov.cn（日报新增官方发布来源）",
+    "url": "https://www.beijing.gov.cn/",
+    "domains": [
+      "www.beijing.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.beijing.gov.cn/fuwu/bmfw/sy/jrts/202612/t20261211_4983354.html",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-f775ebaa52e5",
+    "name": "www.bjjc.gov.cn（日报新增官方发布来源）",
+    "url": "https://www.bjjc.gov.cn/",
+    "domains": [
+      "www.bjjc.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.bjjc.gov.cn/c/haidian/hjdt.jhtml",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-85d24e75c820",
+    "name": "www.cauc.edu.cn（日报新增官方发布来源）",
+    "url": "https://www.cauc.edu.cn/",
+    "domains": [
+      "www.cauc.edu.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.cauc.edu.cn/zbcgzx/info/1181/8396.htm",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-1aa3c745a413",
+    "name": "www.cqfd.gov.cn（日报新增官方发布来源）",
+    "url": "https://www.cqfd.gov.cn/",
+    "domains": [
+      "www.cqfd.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.cqfd.gov.cn/sy_200/ztzl/sydwdjgggs/sydwndbggs/2025/202606/t20260623_15770748.html",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-130c768563d2",
+    "name": "www.cztgi.edu.cn（日报新增官方发布来源）",
+    "url": "https://www.cztgi.edu.cn/",
+    "domains": [
+      "www.cztgi.edu.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.cztgi.edu.cn/2026/1119/c899a91256/page.htm",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-448116af98f3",
+    "name": "www.ds.gov.cn（日报新增官方发布来源）",
+    "url": "https://www.ds.gov.cn/",
+    "domains": [
+      "www.ds.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.ds.gov.cn/yw/jcdt/202611/t20261126_2118897.html",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-6a9f677c4d9b",
+    "name": "www.hcnu.edu.cn（日报新增官方发布来源）",
+    "url": "https://www.hcnu.edu.cn/",
+    "domains": [
+      "www.hcnu.edu.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.hcnu.edu.cn/info/1606/38605.htm",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-e72e66bf1b6b",
+    "name": "www.jxnu.edu.cn（日报新增官方发布来源）",
+    "url": "https://www.jxnu.edu.cn/",
+    "domains": [
+      "www.jxnu.edu.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.jxnu.edu.cn/2026/1201/c25a300055/page.htm",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-5a9a1cdbf595",
+    "name": "www.lcu.edu.cn（日报新增官方发布来源）",
+    "url": "https://www.lcu.edu.cn/",
+    "domains": [
+      "www.lcu.edu.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.lcu.edu.cn/ztzx/zhxw/d6cbc72b34814f6aa3006c2c7752161a.htm",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-c3a0ba7873de",
+    "name": "www.lg.gov.cn（日报新增官方发布来源）",
+    "url": "https://www.lg.gov.cn/",
+    "domains": [
+      "www.lg.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.lg.gov.cn/lgjqrs/gkmlpt/content/13/13044/post_13044187.html",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-716f68505dc2",
+    "name": "www.njmu.edu.cn（日报新增官方发布来源）",
+    "url": "https://www.njmu.edu.cn/",
+    "domains": [
+      "www.njmu.edu.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.njmu.edu.cn/2026/1207/c11543a311847/page.htm",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-2d512a11d05c",
+    "name": "www.njxzc.edu.cn（日报新增官方发布来源）",
+    "url": "https://www.njxzc.edu.cn/",
+    "domains": [
+      "www.njxzc.edu.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.njxzc.edu.cn/1/main.psp",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-32e70e1a9019",
+    "name": "www.scfai.edu.cn（日报新增官方发布来源）",
+    "url": "https://www.scfai.edu.cn/",
+    "domains": [
+      "www.scfai.edu.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.scfai.edu.cn/gcc/",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-8fcf1b63955b",
+    "name": "www.shantou.gov.cn（日报新增官方发布来源）",
+    "url": "https://www.shantou.gov.cn/",
+    "domains": [
+      "www.shantou.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.shantou.gov.cn/edu/ymys/tzgg/content/post_2591734.html",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-cbf104aabd57",
+    "name": "www.shnu.edu.cn（日报新增官方发布来源）",
+    "url": "https://www.shnu.edu.cn/",
+    "domains": [
+      "www.shnu.edu.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.shnu.edu.cn/1d/20/c16a859424/page.htm",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-351af6feedad",
+    "name": "www.shyp.gov.cn（日报新增官方发布来源）",
+    "url": "https://www.shyp.gov.cn/",
+    "domains": [
+      "www.shyp.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.shyp.gov.cn/shypq/xwzx-bmdt/20261201/517873.html",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-8d0ada182433",
+    "name": "www.svtcc.edu.cn（日报新增官方发布来源）",
+    "url": "https://www.svtcc.edu.cn/",
+    "domains": [
+      "www.svtcc.edu.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.svtcc.edu.cn/info/1121/13933.htm",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-fb30f3450222",
+    "name": "www.szlhq.gov.cn（日报新增官方发布来源）",
+    "url": "https://www.szlhq.gov.cn/",
+    "domains": [
+      "www.szlhq.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.szlhq.gov.cn/gkmlpt/content/12/12797/post_12797130.html",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-cae0c8b95253",
+    "name": "www.tsinghua.edu.cn（日报新增官方发布来源）",
+    "url": "https://www.tsinghua.edu.cn/",
+    "domains": [
+      "www.tsinghua.edu.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.tsinghua.edu.cn/info/1182/128493.htm",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-cda86bcbd9de",
+    "name": "www.wanzhi.gov.cn（日报新增官方发布来源）",
+    "url": "https://www.wanzhi.gov.cn/",
+    "domains": [
+      "www.wanzhi.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.wanzhi.gov.cn/ztzl/zbcg/dwzxzbcgxx/12286764.html",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-e2adbce1bb48",
+    "name": "www.yuexiu.gov.cn（日报新增官方发布来源）",
+    "url": "https://www.yuexiu.gov.cn/",
+    "domains": [
+      "www.yuexiu.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.yuexiu.gov.cn/yxdt/tzgg/content/post_11142921.html",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-20f5e7d1eef0",
+    "name": "www.zgggw.gov.cn（日报新增官方发布来源）",
+    "url": "https://www.zgggw.gov.cn/",
+    "domains": [
+      "www.zgggw.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://www.zgggw.gov.cn/gedixinxi/sheng/23755.html",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-4b6d3e068ed0",
+    "name": "xw.shnu.edu.cn（日报新增官方发布来源）",
+    "url": "https://xw.shnu.edu.cn/",
+    "domains": [
+      "xw.shnu.edu.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://xw.shnu.edu.cn/1d/73/c23061a859507/page.htm",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-07a041d94a12",
+    "name": "zbpt.njust.edu.cn（日报新增官方发布来源）",
+    "url": "https://zbpt.njust.edu.cn/",
+    "domains": [
+      "zbpt.njust.edu.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://zbpt.njust.edu.cn/xefs/47089.jhtml",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-e14f5061b499",
+    "name": "zc.scfai.edu.cn（日报新增官方发布来源）",
+    "url": "https://zc.scfai.edu.cn/",
+    "domains": [
+      "zc.scfai.edu.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://zc.scfai.edu.cn/notices/referNotice/1702339609733935104?activeType=procurement",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-799fef19dd2f",
+    "name": "zcb.sdnu.edu.cn（日报新增官方发布来源）",
+    "url": "https://zcb.sdnu.edu.cn/",
+    "domains": [
+      "zcb.sdnu.edu.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://zcb.sdnu.edu.cn/",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
+  },
+  {
+    "id": "publisher-97d8b0f9dbdc",
+    "name": "zhengzhou.zfcg.henan.gov.cn（日报新增官方发布来源）",
+    "url": "https://zhengzhou.zfcg.henan.gov.cn/",
+    "domains": [
+      "zhengzhou.zfcg.henan.gov.cn"
+    ],
+    "region": "全国",
+    "tier": "采购单位/地方官方发布",
+    "provenance_url": "https://zhengzhou.zfcg.henan.gov.cn/zhengzhou/content?channelCode=H610107&infoId=2044907",
+    "access_status": "pending_probe",
+    "discovery_mode": "notice_seed",
+    "registered_at": "2026-12-14",
+    "limitation": "日报提供真实链接；待核验具体正文，未完成站内原式/分页"
   }
 ]

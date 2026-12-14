@@ -46,7 +46,7 @@ for manifest in sorted((root/'data/public-downloads').glob('*/manifest.json')):
  rows=json.loads(manifest.read_text())
  for row in rows:
   if manifest.parent.name=='20260909-v15' and v15_allowed is not None and canonical_url(row['url']) not in v15_allowed:continue
-  if row.get('kind')!='attachment' and row.get('url'):seeds.add(canonical_url(row['url']))
+  if 'attachments' not in manifest.parent.name and row.get('kind')!='attachment' and row.get('url'):seeds.add(canonical_url(row['url']))
   if row.get('status')=='ok':add(row['url'],row,manifest.parent/row['path'],row.get('provider','local_public_batch'))
 
 for url,row in records.items():row['kind']='document' if url in seeds else 'attachment'

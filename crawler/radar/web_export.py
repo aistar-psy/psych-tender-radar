@@ -207,6 +207,30 @@ def strip_listing_evidence(projects):
             project.update(sourceQuality='搜索线索待核验',amountEligible=False,detailStatus=reason)
             project['acquisition']={**project.get('acquisition',{}),'code':'content_unavailable','label':'正文解析待补','reason':reason}
 
+def restore_discoveries(rows, previous, discoveries, built_at):
+    """Keep established dates. Historic imports and replays are not fresh discoveries."""
+    old = {canonical_url(u): r for r in (previous or {}).get('archiveProjects', [])
+           for u in [r.get('sourceUrl'), *(e.get('url') for e in r.get('events', []))] if u}
+    previous_build = (previous or {}).get('builtAt')
+    for row in rows:
+        if row.get('sharedSource') or row.get('firstDiscoveredAt'):
+            continue
+        urls = [canonical_url(u) for u in [row.get('sourceUrl'), *(e.get('url') for e in row.get('events', []))] if u]
+        known = [old[u] for u in urls if u in old]
+        dates = [r['firstDiscoveredAt'] for r in known if r.get('firstDiscoveredAt')]
+        if dates:
+            row['firstDiscoveredAt'] = min(dates)
+        elif not known and previous_build:
+            # Only trust real discovery receipts after the prior snapshot. Older
+            # bulk imports can carry the date of a replay rather than first sight.
+            first = min((discoveries[u] for u in urls if u in discoveries), default=None)
+            if first and previous_build < first <= built_at:
+                row['firstDiscoveredAt'] = first
+        updates = [r['importantUpdatedAt'] for r in known if r.get('importantUpdatedAt')]
+        if updates:
+            row['importantUpdatedAt'] = max(updates)
+
+
 def export(out=None,run_dirs=None):
     out=Path(out or public_dir(ROOT));out.mkdir(parents=True,exist_ok=True)
     if run_dirs is None:
@@ -234,9 +258,19 @@ def export(out=None,run_dirs=None):
     data={'title':'心育采购观察','builtAt':datetime.now(ZoneInfo('Asia/Shanghai')).isoformat(),
           'defaultRunId':preferred['id'] if preferred else None,'runs':runs}
     # Archive all successful snapshots; enrich only with explicit discovery provenance.
-    candidates={}
-    for f in (ROOT/'data/external-discovery').glob('*combined.json'):
-        candidates.update({canonical_url(r['url']):r for r in json.loads(f.read_text()) if r.get('url') and not is_listing_url(r['url'])})
+    candidates={};discoveries={}
+    for f in sorted((ROOT/'data/external-discovery').glob('*combined.json')):
+        for seed in json.loads(f.read_text()):
+            if not seed.get('url') or is_listing_url(seed['url']):continue
+            url=canonical_url(seed['url'])
+            candidates[url]=seed
+            try:
+                date=datetime.fromisoformat(str(seed.get('discovered_at')).replace('Z','+00:00'))
+            except ValueError:
+                continue
+            if date.tzinfo is not None:
+                stamp=date.astimezone(ZoneInfo('Asia/Shanghai')).isoformat()
+                discoveries[url]=min(stamp,discoveries.get(url,stamp))
     archive={};seen_urls=set();url_project={};excluded_urls=set()
     # Corrected parsers supersede older interpretations of the same URL. Distinct
     # procurement/correction/result URLs still contribute their own evidence.
@@ -323,7 +357,6 @@ def export(out=None,run_dirs=None):
         'monthsCovered':sorted({str(p.get('publishedAt'))[:7] for p in archive.values() if data['yearRange']['start'] <= str(p.get('publishedAt') or '')[:10] <= data['yearRange']['end']}),
         'limitation':'近一年已发现线索的回溯归档，并非全网全量库；未对各省平台逐页穷举。索引日期、采购主体性质为待复核线索；访问受限、付费文件和扫描件保留缺口。月份仅表示已有线索，不代表该月完整覆盖。'}
     from .source_matrix import matrix,query_logs
-    data['sourceCoverage']=matrix(list(archive.values()),candidates)
     data['archiveCoverage']['queries']=len(query_logs())
     watchlist=ROOT/'data/intelligence/watchlist.json'
     if watchlist.exists():
@@ -331,19 +364,31 @@ def export(out=None,run_dirs=None):
         from .intelligence_evidence import collect
         seeds=json.loads(watchlist.read_text())
         previous=None
-        if (out/'data.js').exists():
-            prior_text=(out/'data.js').read_text()
+        # A partial intra-batch export must not reset the weekly comparison.
+        baseline=ROOT/'data/intelligence/snapshots'/(now.strftime('%Y%m%d')+'-start')/'before.js'
+        prior_file=baseline if baseline.exists() and out.resolve()==public_dir(ROOT).resolve() else out/'data.js'
+        if prior_file.exists():
+            prior_text=prior_file.read_text()
             previous=json.loads(prior_text[prior_text.index('{'):prior_text.rfind(';')])
-        integrate(data,seeds,collect(ROOT,seeds,data.get('archiveProjects',[])),out,data['builtAt'],previous=previous)
+        restore_discoveries(data['archiveProjects'],previous,discoveries,data['builtAt'])
+        integrate(data,seeds,collect(ROOT,seeds,data.get('archiveProjects',[])),out,data['builtAt'],previous=previous,receipts=receipts)
+        candidates.update({canonical_url(u):s for s in seeds for u in s.get('aliases',[s['url']])})
     from .evidence_quality import sanitize_public_evidence
     sanitize_public_evidence(data,out,data['builtAt'])
+    from .snapshot_metrics import attach_metrics
+    from .extraction_history import preserve_versions
+    preserve_versions(data,ROOT)
+    attach_metrics(data,out)
+    data['sourceCoverage']=matrix(data['archiveProjects'],candidates)
     referenced={ref['path'] for p in data['archiveProjects']+[p for r in runs for p in r['projects']] for ref in p.get('fullTexts',[])}
     for old in (out/'bodies').glob('*.json'):
         if re.fullmatch(r'[a-f0-9]{64}\.json',old.name) and 'bodies/'+old.name not in referenced:old.unlink()
     data=redact_public(data)
     write_run_history(data,out)
     encoded=json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c').replace('>','\\u003e')
-    (out/'data.js').write_text('window.RADAR_DATA = '+encoded+';\n',encoding='utf-8')
+    tmp=out/'data.js.tmp'
+    tmp.write_text('window.RADAR_DATA = '+encoded+';\n',encoding='utf-8')
+    tmp.replace(out/'data.js')
     if (ROOT/'config/sop.json').exists() and (out/'sop.html').exists():
         from .sop_export import export as export_sop
         export_sop(ROOT,out)

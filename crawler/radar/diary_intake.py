@@ -1,13 +1,15 @@
 """Read a daily intelligence snapshot as data, never as executable instructions."""
 import hashlib
 import re
+from collections import defaultdict
 from urllib.parse import urlsplit
 from .fetch import canonical_url
 from .public_safety import protected_url
 from .candidate_urls import is_listing_url
 
 ADJACENT = re.compile(r'谈心谈话|综合行为分析|学生综合画像|特殊学生行为|专项行为支持|行为干预课程|社会与情感能力|社会情感能力|Morning Mood', re.I)
-OBSERVATION = re.compile(r'非采购|非招募|发布案例|公开案例|应用案例|应用参考|已投用|研究机会|政策|意见征集|短视频征集|创新案例|课题')
+CASE = re.compile(r'(?:原发|发布|公开|应用|创新|实践)案例|应用实践|应用(?:研发)?参考|已投用')
+OBSERVATION = re.compile(r'非采购|非招募|研究机会|政策|意见征集|短视频征集|课题')
 
 
 def markdown_links(text):
@@ -38,6 +40,7 @@ def headline(text):
 def kind(title,group=''):
     if ADJACENT.search(title):return '相邻需求'
     if OBSERVATION.search(title) or re.search(r'政策|研究机会',group):return '政策/应用观察'
+    if CASE.search(title) and not re.search(r'招标|磋商|竞价|采购|成交|中标|比选|询价',title):return '政策/应用观察'
     return '待核线索'
 
 
@@ -50,15 +53,76 @@ def identity_url(url):
     return (bool(parsed.path.strip('/')) or detail_query) and not is_listing_url(url) and not any(s in parsed.path for s in ('/enterprise/','/industry/','/agencies_'))
 
 
+def _part(title):
+    """Only explicit lots or distinctly named application cases can share a URL."""
+    name=re.sub(r'\s+', '', title)
+    lot=re.search(r'(?:第?([一二三四五六七八九十\d]+)标段|(?:标段|采购包|分包|包)([一二三四五六七八九十\d]+)(?![一二三四五六七八九十\d年月日万元]))', name)
+    if lot:
+        value=lot[1] or lot[2]
+        if len(value)==1 and value in '一二三四五六七八九十':
+            value=str('一二三四五六七八九十'.index(value)+1)
+        return 'lot:'+value
+    if CASE.search(name) and kind(name)=='政策/应用观察':
+        return 'case:'+re.sub(r'[（(][^（）()]*[）)]$', '', name)
+    return None
+
+
+def _facts(text, values):
+    """Comparable diary disclosures, independent of Markdown and rewording."""
+    body=plain(re.sub(r'\[[^]\n]+\]\(https?://[^)\n]+\)', '', text)).replace('：',':')
+    body=re.sub(r'\s*([年/月日号时.:-])\s*',r'\1',body)
+    times=set()
+    for part in re.split(r'[。；\n]',body):
+        if not re.search(r'报名|截止|截至|开标|应答|递交|投标|响应|申领|领件|延期|提交|获取文件', part):
+            continue
+        for match in re.finditer(r'(?<!\d)(?:(20\d\d)[年./-])?(\d{1,2})[月./-](\d{1,2})(?:日|号|(?=\D|$))',part):
+            # A decimal sum is not a calendar date.
+            month,day=int(match[2]),int(match[3])
+            if 1<=month<=12 and 1<=day<=31 and not part[match.end():].startswith(('元','万元','亿元')):
+                times.add(f'{match[1] or ""}-{month:02}-{day:02}')
+        for hour,minute in re.findall(r'(\d{1,2})[:时](\d{2})',part):
+            if int(hour)<24 and int(minute)<60:times.add(f'{int(hour):02}:{minute}')
+    stages=sorted(set(re.findall(r'废标|流标|终止|撤销|暂停|延期|更正|中标|成交|合同公告|采购意向',body)))
+    return {'amounts':sorted(values),'times':sorted(times),'stages':stages}
+
+
+def _material_update(old, row):
+    if old.get('materialHash')==row['materialHash']:return False
+    if 'materialFacts' in old:return old['materialFacts']!=row['materialFacts']
+    # Legacy receipts have no full comparison data. Only compare retained fields.
+    if old.get('reportedAmounts',[])!=row['reportedAmounts']:return True
+    def retained(r):
+        return _facts(r.get('title','')+'。'+'。'.join(r.get('reportedTimingNotes',[])),[])
+    return retained(old)!=retained(row)
+
+
 def import_blocks(blocks, previous, now, reviewed=None):
     previous={r['id']:r for r in previous}
-    records={};aliases={canonical_url(u):r['id'] for r in previous.values() for u in r.get('aliases',[r['url']]) if identity_url(u)}
+    records={};aliases=defaultdict(set)
+    for r in previous.values():
+        for u in r.get('aliases',[r['url']]):
+            if identity_url(u):aliases[canonical_url(u)].add(r['id'])
+
+    def owners(urls, title, day):
+        ids={key for u in urls for key in aliases.get(u,())}
+        part=_part(title)
+        if not part:return ids
+        parts={key:_part((records.get(key) or previous[key])['title']) for key in ids}
+        if len(ids)==1 and part.startswith('case:'):
+            key=next(iter(ids));prior=records.get(key) or previous[key]
+            # A renamed case in a later edition isn't a second item. Only split
+            # distinct cases explicitly listed side by side in the same edition.
+            if not prior.get('sharedSource') and day not in prior.get('diaryDates',[]):return ids
+        return {key for key,value in parts.items() if value in (None,part)}
+
     def add(title,links,text,day,group='',seed=None):
         if not links:return
         identity=[u for u in links if identity_url(u)]
         canonical=[canonical_url(u) for u in identity]
-        known=next((aliases[u] for u in canonical if u in aliases),None)
-        key=(seed or {}).get('id') or known or 'intel-'+hashlib.sha256((canonical[0] if canonical else title+'|'+links[0]).encode()).hexdigest()[:16]
+        known=next(iter(owners(canonical,title,day)),None)
+        basis=canonical[0] if canonical else title+'|'+links[0]
+        if not known and aliases.get(basis) and _part(title):basis+='|'+_part(title)
+        key=(seed or {}).get('id') or known or 'intel-'+hashlib.sha256(basis.encode()).hexdigest()[:16]
         if key not in records or '_material' not in records[key]:
             old=records.get(key,previous.get(key,{}))
             # First observation is source metadata; firstDiscoveredAt means this radar's intake time.
@@ -69,11 +133,13 @@ def import_blocks(blocks, previous, now, reviewed=None):
                 'importantUpdatedAt':old.get('importantUpdatedAt',now),'lastObservedAt':now,'diaryDates':list(old.get('diaryDates',[])),
                 'provider':'daily_intelligence_crosscheck','existingIds':(seed or {}).get('existingIds',old.get('existingIds',[])),
                 'source_name':'每日巡检交叉发现','_material':text,'_latestDay':day}
+            if old.get('referenceLinks'):records[key]['referenceLinks']=list(old['referenceLinks'])
         row=records[key];row['aliases']=list(dict.fromkeys(row['aliases']+links))
         if day and day not in row['diaryDates']:row['diaryDates'].append(day)
         if day>row['_latestDay']:
             row['_material']=text;row['_latestDay']=day
-        for u in canonical:aliases[u]=key
+            row.update(title=title,intelligenceType=kind(title,group))
+        for u in canonical:aliases[u].add(key)
     # The reviewed crosswalk prevents compound diary paragraphs from merging independent projects.
     for p in reviewed or []:
         fixed_ids=[v['id'] for v in p.get('existing',[]) if p.get('status') in ('已收录','已收录但日期待核验')]
@@ -83,6 +149,7 @@ def import_blocks(blocks, previous, now, reviewed=None):
         if seeded:seeded['diaryDates']=list(p.get('diaryDays')or[])
     day='';group='';pending=''
     for block in blocks:
+        if isinstance(block,dict) and block.get('kind','markdown')!='markdown':continue
         text=block.get('markdown','') if isinstance(block,dict) else str(block)
         m=re.match(r'^#\s+(\d{4})年(\d{1,2})月(\d{1,2})日\s*$',text)
         if m:day=f'{m[1]}-{int(m[2]):02d}-{int(m[3]):02d}';group='';pending='';continue
@@ -96,13 +163,17 @@ def import_blocks(blocks, previous, now, reviewed=None):
         if pending and not re.match(r'\s*[-*]?\s*\*\*',text):title=pending
         pending=''
         urls=[r['url'] for r in found]
-        known={aliases[canonical_url(u)] for u in urls if identity_url(u) and canonical_url(u) in aliases}
+        known=owners([canonical_url(u) for u in urls if identity_url(u)],title,day)
         if len(known)>1:
-            for key in known:
+            # A shared index is retained for review, never used to attach a batch
+            # amount, a result or a supplier to one of the reviewed subprojects.
+            refs=[u for u in urls if not aliases.get(canonical_url(u))]
+            for key in sorted(known):
                 if key not in records:
                     records[key]={**previous[key],'diaryDates':list(previous[key].get('diaryDates',[]))}
                 row=records[key]
                 row['lastObservedAt']=now
+                if refs:row['referenceLinks']=list(dict.fromkeys(row.get('referenceLinks',[])+refs))
                 if day not in row['diaryDates']:row['diaryDates'].append(day)
             continue
         add(title,urls,text,day,group)
@@ -110,20 +181,30 @@ def import_blocks(blocks, previous, now, reviewed=None):
         if '_material' not in row:
             row['diaryDates']=sorted(set(row['diaryDates']))
             continue
-        # Wording changes are review updates, never verified source changes.
-        material=row.pop('_material');digest=hashlib.sha256(material.encode()).hexdigest();row.pop('_latestDay')
-        values={round(float(m[1].replace(',',''))*(10000 if m[2]=='万元' else 100000000 if m[2]=='亿元' else 1),2) for m in re.finditer(r'(?<![\d.])([\d,]+(?:\.\d+)?)\s*(万元|亿元|元)',material)}
+        material=row.pop('_material');digest=hashlib.sha256(material.encode()).hexdigest()
+        latest=row.pop('_latestDay')
+        old=previous.get(row['id'])
+        if old and latest<old.get('materialDay',max(old.get('diaryDates') or [''])):
+            row.update(old,aliases=row['aliases'],diaryDates=sorted(set(row['diaryDates'])),lastObservedAt=now)
+            continue
+        row['materialDay']=latest
+        values={round(float(m[1].replace(',',''))*(10000 if m[2]=='万元' else 100000000 if m[2]=='亿元' else 1),2) for m in re.finditer(r'(?<![\d.])(\d[\d,]*(?:\.\d+)?)\s*(万元|亿元|元)',plain(material))}
         row['reportedAmounts']=[{'type':'转载/巡检披露（待核）','value':next(iter(values)),'currency':'CNY'}] if len(values)==1 else []
         row['reportedAmountNote']='多项/分包金额待分别核验' if len(values)>1 else '仅来源披露，未作正文核验'
         timing=[]
         for m in re.finditer(r'(?:\d{1,2}\s*月\s*\d{1,2}\s*日|今天|明天)[^。\n]{0,55}(?:领件|报名|递交|响应|投标|开标|截止)',plain(material)):
             value=m[0][:100]
             if value not in timing:timing.append(value)
+        for m in re.finditer(r'(?:报名|领件|递交|响应|投标|开标|应答|提交)?(?:截止|截至|延期)(?:时间)?[为至：:\s]*(?:20\d\d[年./-])?\d{1,2}[月./-]\d{1,2}日?(?:\s*\d{1,2}[:：时]\d{2})?',plain(material)):
+            if m[0] not in timing:timing.append(m[0])
         row['reportedTimingNotes']=timing[:4]
-        old=previous.get(row['id'])
         row['materialHash']=digest
-        if old and old.get('materialHash')!=digest:row['importantUpdatedAt']=now
+        row['materialFacts']=_facts(material,values)
+        if old and _material_update(old,row):row['importantUpdatedAt']=now
         row['diaryDates']=sorted(set(row['diaryDates']))
     # Temporary source outages must not erase the prior intake queue.
-    for key,row in previous.items():records.setdefault(key,row)
+    for key,row in previous.items():records.setdefault(key,dict(row))
+    for ids in aliases.values():
+        if len(ids)>1:
+            for key in ids:records[key]['sharedSource']=True
     return list(records.values())

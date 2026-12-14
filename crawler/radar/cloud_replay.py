@@ -8,6 +8,7 @@ def replay(manifest_path,root=None):
  manifest_path=Path(manifest_path).resolve();rows=json.loads(manifest_path.read_text());rows=rows.get('results',[]) if isinstance(rows,dict) else rows
  records={canonical_url(r['url']):r for r in rows if r.get('status')=='ok'}
  class CachedFetch:
+  is_replay=True
   def __init__(self,*a,**kw):pass
   def __call__(self,url):
    r=records.get(canonical_url(url))

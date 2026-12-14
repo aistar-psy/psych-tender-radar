@@ -61,6 +61,7 @@ def saved_response_urls(root):
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--queue');parser.add_argument('--batch',default=datetime.now().strftime('%Y%m%dT%H%M%S')+'-recovery');parser.add_argument('--prepare-only',action='store_true')
+    parser.add_argument('--trace-parents',help='Also trace already fetched public notices, without downloading them again')
     args=parser.parse_args();base=ROOT/'data/recovery'/args.batch;base.mkdir(parents=True,exist_ok=True)
     source=(public_dir(ROOT)/'data.js').read_text();data=json.loads(source[source.index('{'):source.rfind(';')])
     queue=json.loads(Path(args.queue).read_text()) if args.queue else recovery_queue(data)
@@ -73,6 +74,8 @@ def main():
     browser_rows=browser_queue(queue,http/'manifest.json');bq=base/'browser.json';bq.write_text(json.dumps(browser_rows,ensure_ascii=False,indent=2))
     if browser_rows:run('node','scripts/browser_notice_fetch.cjs',bq,browser,'3')
     parents={canonical_url(row['url']) for row in queue}
+    if args.trace_parents:
+        parents.update(canonical_url(row['url']) for row in json.loads(Path(args.trace_parents).read_text()) if row.get('url'))
     attempted=set(parents)
     # A second pass may follow a verified original page acquired on the first.
     # Older unrelated links remain in the global trace without repeated requests.

@@ -28,3 +28,27 @@ class WeeklyDiscoveryTests(unittest.TestCase):
         self.assertEqual([q['source_id'] for q in first],['0','1','2'])
         self.assertEqual([q['source_id'] for q in next_run],['3','4'])
 
+    def test_weekly_budget_under_source_count_preserves_all_lanes(self):
+        from radar.weekly_discovery import weekly_schedule
+        sources=[{'id':str(i),'domains':[f'{i}.example']} for i in range(222)]
+        plan=build_weekly_plan(sources,datetime(2026,12,14))['weekly_original']
+        scheduled=weekly_schedule(plan)
+        self.assertEqual({r['priority'] for r in scheduled[:3]}, {'weekly_core','weekly_service','rotation'})
+        self.assertEqual({r['recipe_id'] for r in scheduled[:192]},set('ABCDEF'))
+        self.assertGreaterEqual(len({r['atom_id'] for r in scheduled[:192]}),40)
+        self.assertEqual(len({r['source_id'] for r in scheduled[:192]}),192)
+        self.assertCountEqual((q['id'] for q in scheduled),(q['id'] for q in plan))
+        resumed=weekly_schedule(plan,1,2,1)
+        self.assertEqual(resumed[:3],scheduled[4:7])
+
+    def test_annual_delta_prioritises_changed_recipes_with_new_terms(self):
+        from radar.keyword_scan import scheduled_plan
+        from unittest.mock import patch
+        sources=[{'id':str(i),'domains':[f'{i}.example']} for i in range(9)]
+        with patch('radar.weekly_discovery._migration',return_value=({'A','C','D'},{'AI心理助手','双高建设','心理辅导室'})):
+            plan=build_weekly_plan(sources,datetime(2026,12,14))['annual_delta']
+        rows=scheduled_plan(plan)
+        self.assertEqual({q['recipe_id'] for q in rows[:3]},set('ACD'))
+        self.assertTrue(all({'AI心理助手','双高建设','心理辅导室'}.intersection(r['terms']) for r in rows[:9]))
+        self.assertCountEqual((q['id'] for q in rows),(q['id'] for q in plan))
+

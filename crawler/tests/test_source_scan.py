@@ -166,3 +166,39 @@ class SourceMatrixTests(unittest.TestCase):
  def test_nation_and_city_do_not_inflate_province_count(self):
   result=self.matrix_for([{'query':'site:a.gov.cn 心理','status':'executed','region':r} for r in ['北京','全国','深圳']])
   self.assertEqual(result['summary']['provinceQueries'],1)
+
+ def test_current_index_requests_are_not_failed_empty_or_historical(self):
+  from datetime import datetime
+  from zoneinfo import ZoneInfo
+  now=datetime.now(ZoneInfo('Asia/Shanghai')).date().isoformat()
+  site={'query':'site:a.gov.cn 心理健康','status':'executed_index','atom_id':'A.001',
+        'recipe_sha256':source_matrix.load_recipes()['source_sha256'],'end':now}
+  result=self.matrix_for([site,dict(site,channel='mother_bundle_wide',atom_id='C.001'),
+                          dict(site,recipe_sha256='old'),dict(site,end='2001-01-01'),
+                          dict(site,source_id='region-index-北京',query='北京 心理健康',channel='regional_original')])
+  row=result['sources'][0]
+  self.assertEqual((row['indexQueries'],row['failedQueries'],row['historicalIndexQueries']),(2,0,2))
+  self.assertEqual(row['unverifiedIndexQueries'],2)
+  self.assertEqual(row['indexRecipeAtoms'],1)
+  self.assertNotIn('未命中',row['coverageStatus'])
+  self.assertFalse(row['verifiedEmpty'])
+  self.assertEqual(result['summary']['provinceQueries'],1)
+
+ def test_yesterdays_success_does_not_hide_todays_failure(self):
+  result=self.matrix_for([{'query':'site:a.gov.cn 心理','status':'ok','end':'2001-01-01'},
+                          {'query':'site:a.gov.cn 心理','status':'blocked','error':'HTTP 403'}])
+  self.assertEqual(result['summary']['queried'],0)
+  self.assertEqual(result['summary']['historicalQueried'],1)
+  self.assertIn('失败',result['sources'][0]['coverageStatus'])
+
+ def test_current_browser_evidence_and_stale_diagnosis_are_distinct(self):
+  from datetime import datetime
+  today=datetime.now(source_matrix.BEIJING).date().isoformat()
+  check={'checked_at':today,'status':'dynamic_shell_not_loaded'}
+  with patch.object(source_matrix,'load_audits',return_value=([],{'a':check},247)):
+   row=self.matrix_for([])['sources'][0]
+   self.assertIn('未加载',row['nativeStatus'])
+   check.update(checked_at='2001-01-01',reason='old challenge')
+   row=self.matrix_for([])['sources'][0]
+   self.assertNotIn('old challenge',row['issue'])
+   self.assertEqual(row['lastNativeCheckAt'],'2001-01-01')

@@ -6,11 +6,11 @@ from .fetch import canonical_url
 
 
 def recovery_queue(data):
+    from .intelligence import in_period
     start, end = data['yearRange']['start'], data['yearRange']['end']
     rows = {}
     for p in data.get('archiveProjects', []):
-        dates = [p.get('publishedAt')] + [e.get('publishedAt') for e in p.get('events', [])]
-        if p.get('sourceQuality') == '正文已取得' or not any(start <= str(d)[:10] <= end for d in dates if d):
+        if p.get('sourceQuality') == '正文已取得' or not in_period(p,start,end):
             continue
         url = canonical_url(p['sourceUrl'])
         rows.setdefault(url, {'url': url, 'title': p['title'], 'published_at': p.get('publishedAt'), 'kind': 'document'})
@@ -29,7 +29,7 @@ def acquisition_state(receipt, task, body_obtained=False):
     if 'challenge' in error or 'verification' in error:
         return result('verification_required', '验证页面待处理', '普通浏览器仍显示访问验证，尚未取得公告正文')
     if receipt.get('status') == 'failed':
-        if any(s in error for s in ('SSL', 'Connection', 'Timeout', 'network_error', 'ERR_CONNECTION', 'ERR_CERT')):
+        if any(s in error.lower() for s in ('ssl', 'connection', 'timeout', 'network_error', 'err_cert')):
             return result('connection_failed', '连接失败', 'HTTPS 证书、连接中断或超时；等待后续重试或发布源补抓')
         return result('access_failed', '页面访问失败', '页面返回访问错误或浏览器读取失败；不能据此判断没有项目')
     if receipt.get('status') == 'ok' or task.get('status') == 'content_unconfirmed':

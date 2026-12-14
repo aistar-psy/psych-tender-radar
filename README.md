@@ -1,16 +1,10 @@
-2026-11-02 更新：使用 V1.7（190词、247个 A—F 分支）执行本轮公开检索、正文补抓和逐站复核。年度新增词差异回补仍为部分完成，不能据此声称全网全量。
-
-年度窗口：2025-11-03 — 2026-11-02。当前 1,498 条项目及线索记录，1,267 条取得正文，231 条仍待补；教育类 668 条，已取得正文涉及 527 家采购单位。本周（11月2—8日）数据截至11月2日，暂未入库；最近完整周（10月26日—11月1日）46 条，其中 40 条取得正文、20 条教育类。样本与窗口会变化，不将差额当作新增独立项目或市场覆盖率。
-
-复查135个来源入口；实际执行229次原式分支检索及32条额外母包宽种子。目录页、学校首页、企业目录和会员掩码摘要不算详细正文；只有受限下载地址、没有公开父公告的资料私有保留待溯源。217项回归、本地筛选、原公告链接、正文加载、SOP与移动端检查通过。
-
-[市场周报与补抓对比](https://aistar-psy.github.io/psych-tender-radar/recovery-report.html) · [近一年明细](https://aistar-psy.github.io/psych-tender-radar/annual-projects.html) · [每周SOP](https://aistar-psy.github.io/psych-tender-radar/sop.html) · [本轮更新说明](crawler/docs/2026-11-02正文补抓修复报告.md) · [运行脚本](crawler/README.md)
-
-所有公开项目名称与详情均提供原公告入口，年度及日期待核验列表已检查。项目库可按命中词、对位点与正文状态组合筛选，展开已有公告及附件正文。受限站点、未完成分页、待补正文和B端覆盖缺口继续披露。
-
 # 心育采购观察
 
 心理健康教育 G/B 端公开采购情报 HTML 工作台。
+
+[首页](https://aistar-psy.github.io/psych-tender-radar/) · [市场周报与正文补抓](https://aistar-psy.github.io/psych-tender-radar/recovery-report.html) · [近一年明细](https://aistar-psy.github.io/psych-tender-radar/annual-projects.html) · [采集 SOP](https://aistar-psy.github.io/psych-tender-radar/sop.html) · [数据质量复核案例](https://aistar-psy.github.io/psych-tender-radar/project-review.html)
+
+当前统计窗口及执行结果以网页标注的实际更新时间为准。可切换本周与最近完整周。每条情报均保留来源入口，暂缺正文或已截止的线索可以单独查看。项目核算要求有公开正文依据，归并采购单位、完整项目编号和分包，并检查合同与验收公告。混合包总价及未核清的同类冲突金额不进入汇总。教育类是心理采购中的子集。
 
 - 本周、近一年、单次运行切换；采购单位、地区、日期与金额分口径展示。
 - 教育核心、教育相关、其他心理与待核验分组。

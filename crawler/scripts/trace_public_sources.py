@@ -13,13 +13,18 @@ from radar.enrichment import cached_html_parse
 root=PACKAGE_ROOT;latest={};relations=[];queue={}
 old_path=root/'data/source-trace/links.json'
 old={(x['from_url'],x['to_url']):x for x in json.loads(old_path.read_text())} if old_path.exists() else {}
-for m in sorted((root/'data/public-downloads').glob('*/manifest.json')):
- for r in json.loads(m.read_text()):
+for m in sorted(path for folder in ('public-downloads','cloud-downloads') for path in (root/'data'/folder).glob('*/manifest.json')):
+ rows=json.loads(m.read_text())
+ for r in (rows.get('results',[]) if isinstance(rows,dict) else rows):
   if r.get('status')=='ok' and 'html' in r.get('content_type',''):
    prior=latest.get(r['url'])
    if not prior or timestamp(r.get('read_at'))>timestamp(prior[0].get('read_at')):latest[r['url']]=(r,m.parent/r['path'])
 for r,path in latest.values():
- try:d=cached_html_parse(path.read_bytes(),r.get('final_url') or r['url'],r['content_type'])
+ try:
+  if not path.resolve().is_relative_to((root/'data').resolve()):continue
+  raw=path.read_bytes()
+  if hashlib.sha256(raw).hexdigest()!=r.get('sha256'):continue
+  d=cached_html_parse(raw,r.get('final_url') or r['url'],r['content_type'])
  except Exception:continue
  if not vocabulary_match(d.get('title','')+' '+d.get('text','')):continue
  for l in d.get('links',[])+[dict(l,kind='attachment') for l in r.get('frame_links',[])]+r.get('origin_links',[]):

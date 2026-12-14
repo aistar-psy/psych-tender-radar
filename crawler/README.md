@@ -1,4 +1,24 @@
-# 2026-12-02：周报纳入口径与巡检更新
+# 心理健康教育采购雷达
+
+## 周报生成与核对
+
+采集前保留上期有效的 `publish/data.js` 到 `data/intelligence/snapshots/YYYYMMDD-start/before.js`，同批次重试保留初始文件。按[每周 SOP](docs/每周采集SOP.md)执行采集。搜索引擎受限时运行 `scripts/prepare_index_fallback.py`，使用剩余查询计划补检，记录真实回执。
+
+取证与缓存重放完成后，按以下顺序执行。日期和路径使用当轮北京时间，保留其他批次的原始证据。
+
+```sh
+batch=$(TZ=Asia/Shanghai date +%Y%m%d)
+.venv/bin/python -m radar.web_export
+.venv/bin/python scripts/refresh_intelligence.py
+.venv/bin/python scripts/build_weekly_audit.py
+.venv/bin/python scripts/recovery_report.py --before "data/intelligence/snapshots/${batch}-start/before.js" --batch "$batch"
+.venv/bin/python -m radar.sop_export
+.venv/bin/python scripts/check_public_release.py
+```
+
+检查脚本核对当前周及最近完整周的记录归因和金额、公开链接、正文与历史快照的哈希、各页面数据时间。另需浏览器检查原始链接、正文、组合筛选、按周人工复核和移动端。发布前同步可公开源码，并在部署后复查线上版本。
+
+## 2026-12-02 周报纳入口径与巡检更新
 
 待核转载、相邻需求、政策/应用观察及已过截止的公告均保留在情报中。网页可按情报类型、正文、命中词和对位点组合筛选；已核实心理金额独立汇总。公告日期与首次发现/重要更新并行归集，未知日期不猜测，重复巡检不算新增。
 

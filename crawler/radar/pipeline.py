@@ -69,14 +69,22 @@ def _run(root,seeds,no_discovery,max_discovery,max_documents,max_attachments,int
         if not isinstance(url,str) or urlsplit(url).scheme not in ('http','https'):return
         url=canonical_url(url)
         if url not in seen:seen.add(url);queue.append(url)
-    def snapshot():
+    def snapshot(force=False):
+        # Cached replays can reconstruct every input from the saved manifest.
+        # Avoid rewriting the entire growing JSON archive for each cached URL.
+        if not force and getattr(fetch,'is_replay',False) and len(tasks)%50:
+            return
         write_json(directory/'execution.json',tasks)
         write_json(directory/'documents.json',documents)
     def obtain(url):
         response=fetch(url);evidence=save_evidence(response,root/'evidence')
         evidence['fetched_at']=response.get('fetched_at') or stamp()
         evidence['provider']=response.get('provider','local_http')
-        doc=parse_document(response['body'],response['url'],response['content_type'])
+        if getattr(fetch,'is_replay',False) and 'html' in response['content_type'].lower():
+            from .enrichment import cached_html_parse
+            doc=cached_html_parse(response['body'],response['url'],response['content_type'])
+        else:
+            doc=parse_document(response['body'],response['url'],response['content_type'])
         write_json(root/'evidence'/(evidence['sha256']+'.json'),{'evidence':evidence,'parsed':doc})
         return doc,evidence
     try:
@@ -195,7 +203,7 @@ def _run(root,seeds,no_discovery,max_discovery,max_documents,max_attachments,int
                         task.update(status='content_unconfirmed',error='公告正文未取得，公开附件尚无可用内容；保留父公告复查',attachments=attachments,evidence=evidences)
                         store.backlog(url,'document',task['error']);snapshot();continue
                     combined['content_status']='attachment_only'
-                analysis=analyze_document(combined,url,end.isoformat())
+                analysis=analyze_document(combined,url,end.isoformat()) if usable_attachments else initial_analysis
                 if main_unavailable and analysis.get('is_procurement') is not True:
                     task.update(status='content_unconfirmed',error='公告正文未取得，公开附件及元数据仍不能确认采购内容；保留线索复查',attachments=attachments,evidence=evidences)
                     store.backlog(url,'document',task['error']);snapshot();continue
@@ -226,7 +234,7 @@ def _run(root,seeds,no_discovery,max_discovery,max_documents,max_attachments,int
                  'pending_count':len(pending),'status':'partial' if failures or pending or any(d['detail_status']=='部分完成' for d in documents) else 'completed',
                  'duration_seconds':round(time.monotonic()-start_clock,2)}
         summary['report']=render(directory,summary,documents,tasks,pending)
-        snapshot();write_json(directory/'backlog.json',pending);write_json(directory/'summary.json',summary)
+        snapshot(force=True);write_json(directory/'backlog.json',pending);write_json(directory/'summary.json',summary)
         write_json(root/'latest.json',summary);store.save_run(run_id,summary)
         return summary
     finally:store.close()
