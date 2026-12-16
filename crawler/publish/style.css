@@ -34,3 +34,6 @@
 @media(min-width:901px){.home-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}.home-shortcuts strong{font-size:clamp(18px,1.7vw,25px)}}
 @media(min-width:701px) and (max-width:900px){.home-shortcuts>a:nth-child(3){grid-column:1/-1;border-left:0;border-top:1px solid var(--line);padding-left:0}}
 button.region-chip{background:transparent;color:inherit;cursor:pointer}button.region-chip:hover,button.region-chip:focus-visible{background:var(--pale);color:var(--accent)}
+
+@media(min-width:1100px){.home-shortcuts:has(>a:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:601px) and (max-width:1099px){.home-shortcuts:has(>a:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}.home-shortcuts:has(>a:nth-child(4))>a:nth-child(3){grid-column:auto;padding-left:0;border-left:none}.home-shortcuts>a:nth-child(n+3){border-top:1px solid var(--line)}}

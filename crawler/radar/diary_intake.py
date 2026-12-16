@@ -210,11 +210,29 @@ def import_blocks(blocks, previous, now, reviewed=None):
             if m[0] not in timing:timing.append(m[0])
         row['reportedTimingNotes']=timing[:4]
         row['materialHash']=digest
+        # A review only applies to the exact material and its set of evidence URLs.
+        if (old and old.get('originReview') and old.get('materialHash')==digest
+                and set(old.get('aliases',[]))==set(row['aliases'])):
+            row['originReview']=old['originReview']
+            if row['originReview'].get('hold'):
+                row['reportedAmounts']=[]
+                row['reportedAmountNote']=row['originReview']['hold']
         row['stageEvidence']=sorted({
             canonical_url(link['url']) for link in markdown_links(material)
-            if identity_url(link['url']) and re.search(r'合同页|合同公告|成交公告|中标公告|结果公告|更正公告|终止公告',link['title'])
-            and (urlsplit(link['url']).hostname or '').endswith(('.gov.cn','.edu.cn'))
+            if identity_url(link['url']) and re.search(r'合同页|合同公告|成交公告|中标公告|结果公告|更正(?:原)?公告|终止公告|废标公告|流标公告|比选原公告|首轮比选|首轮废标|校方比选公告',link['title'])
+            and ((urlsplit(link['url']).hostname or '').endswith(('.gov.cn','.edu.cn'))
+                 or urlsplit(link['url']).hostname in ('www.gcygov.com','gcygov.com'))
         })
+        # A withdrawn result and a subsequent round can share a project number.
+        # Keep all links, but never use an older award as the current price.
+        voids=[link['url'] for link in markdown_links(material)
+               if re.search(r'废标公告|流标公告|终止公告|结果撤销公告',link['title'])
+               and canonical_url(link['url']) in row['stageEvidence']]
+        if voids and re.search('废标|流标|终止|结果撤销',row['title']) and not re.search(
+                '二次|重新招标|重开|重新采购|再次采购|废标后|待核|转载',row['title']):
+            row['supersedingNotice']=voids[0]
+            row['reportedAmounts']=[]
+            row['reportedAmountNote']='原成交已失效，历史金额仅供溯源'
         row['materialFacts']=_facts(material,values)
         if old and _material_update(old,row):row['importantUpdatedAt']=now
         row['diaryDates']=sorted(set(row['diaryDates']))

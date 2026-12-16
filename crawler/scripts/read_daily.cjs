@@ -84,10 +84,19 @@ async function cards(page,site){
    const count=Number(document.body.innerText.match(/显示\s*([0-9]+)\s*条/)[1]);
    const records=[...document.querySelectorAll('h2.section-title')].flatMap(h=>
     [...h.parentNode.querySelectorAll('article.record')].map(a=>({
+      status:a.querySelector('.meta .badge')?.textContent.trim()||'',
+      summary:a.querySelector('.body')?.innerText.trim().slice(0,2500)||'',
+      date:a.querySelector('.date-link')?.hash.slice(1)||'',
+      primaryLinks:[...a.querySelectorAll('.body a[href]')].map(n=>n.href).filter(h=>/^https?:/.test(h)&&new URL(h).origin!==location.origin),
+      aiVerdict:a.querySelector('.badge.verdict')?.textContent.trim()||'',
+      aiBasis:a.querySelector('.rationale')?.textContent.trim()||'',
       title:a.querySelector('h3').textContent.trim(), group:h.textContent.split('·')[0].trim(),
       links:[...a.querySelectorAll('a[href]')].map(n=>n.href).filter(h=>/^https?:/.test(h)&&new URL(h).origin!==location.origin)
     })));
-   return {checkedAt:new Date().toISOString(),count,records};
+   const aiTotals=Object.fromEntries([...document.querySelectorAll('nav.filters.ai a')].map(a=>[
+      new URL(a.href).searchParams.get('category'),Number(a.querySelector('small')?.textContent.trim())
+   ]));
+   return {checkedAt:new Date().toISOString(),count,records,aiTotals};
  });
  if(new URL(page.url()).origin!==site||data.count!==data.records.length||!data.count||
     data.records.some(r=>!r.title||!r.group))throw Error('incomplete_cards');
@@ -142,5 +151,17 @@ async function read(url,onlyCards=false){
   console.log(JSON.stringify(status));await browser.close();
  }
 }
-module.exports={read,origin,validate};
+async function archive(){
+ const site=origin(fs.readFileSync(path.join(root,'site-url.txt'),'utf8'));
+ const browser=await playwright().chromium.launch({channel:'chrome',headless:true});
+ try{
+  const page=await browser.newPage({locale:'zh-CN'});
+  await navigate(page,site+'/api/archive');
+  if(page.url()!==site+'/api/archive')throw Error('access_required');
+  const data=JSON.parse(await page.locator('body').innerText({timeout:12000}));
+  if(!Number.isSafeInteger(data.revision)||!Array.isArray(data.blocks))throw Error('invalid_snapshot');
+  return {revision:data.revision,blocks:data.blocks};
+ }finally{await browser.close()}
+}
+module.exports={read,origin,validate,archive};
 if(require.main===module)read(process.argv[2]).catch(e=>{console.error('日报读取未完成',e.name);process.exitCode=1});

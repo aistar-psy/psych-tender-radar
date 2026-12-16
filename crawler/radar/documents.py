@@ -4,7 +4,7 @@ import ipaddress
 import re
 import zipfile
 from pathlib import PurePosixPath
-from urllib.parse import urljoin, urlparse, unquote
+from urllib.parse import parse_qs, urljoin, urlparse, unquote
 
 MAX_BYTES = 30 * 1024 * 1024
 MAX_MEMBERS = 100
@@ -54,6 +54,24 @@ def _project_title(out):
         out['title_evidence']={'text':block['text'],'locator':block['locator'],'method':'explicit_project_name'}
 
 
+def _chunlai_project_title(out):
+    """The detail template uses the same heading as the notice directory."""
+    rows=[b for b in out['blocks'] if b['kind']=='table_row']
+    labels=[b for b in rows if re.search(r'(?:^|\|)\s*(?:采购)?项目名称\s*[:：]?\s*\|',b['text'])]
+    if len(labels)!=1:
+        return
+    row=labels[0]
+    match=re.fullmatch(r'(?:采购)?项目名称\s*[:：]?\s*\|\s*([^|\n]{4,180})',row['text'])
+    if not match or not any(re.fullmatch(r'(?:采购方式|招标单位)\s*\|\s*[^|\n]{2,100}',b['text']) for b in rows):
+        return
+    name=match.group(1).strip()
+    if GENERIC_TITLE.fullmatch(name) or re.fullmatch(
+            r'项目公告一览|(?:公告)?发布(?:时间|日期)|(?:采购|招标)单位(?:名称)?|预算金额|项目编号|采购方式|招标范围',name):
+        return
+    out['title']=name
+    out['title_evidence']={'text':row['text'],'locator':row['locator'],'method':'explicit_project_name'}
+
+
 def _html(data, url, out):
     from bs4 import BeautifulSoup
     from .candidate_urls import is_listing_url
@@ -63,6 +81,13 @@ def _html(data, url, out):
     if location.hostname=='www.sxggzyjy.cn' and re.match(r'^/(?:xwzx|zcfg|cxgk)/',location.path):
         out['page_kind']='non_notice'
     soup = BeautifulSoup(data, 'html.parser', from_encoding='utf-8' if _utf8(data) else None)
+    chunlai_detail=(not directory_page and location.hostname=='bid.chunlaiedu.com'
+                    and location.path=='/yicai-base/th_project/publicProjectDetail.html'
+                    and len(parse_qs(location.query).get('projectid',[]))==1)
+    if chunlai_detail:
+        # The navigation's 中标公告 link is not an award for the current tender.
+        for menu in soup.select('.header-nav-l'):
+            menu.decompose()
     for node in soup.select('script, style, nav, footer, header, aside, noscript, .nav, .navigation, .footer, .breadcrumb, .new_miew, .fixedbox, .detail-content-recommend, .page-main-aside'):
         node.decompose()
     # A selector union returns the earliest DOM match, often a search widget.
@@ -93,6 +118,22 @@ def _html(data, url, out):
         out['title_evidence']={'text':out['title'],'locator':'html/'+title_node.name,'method':'heading'}
     else:
         out['title']=soup.title.get_text(' ',strip=True) if soup.title else ''
+    # Some exchanges put the actual notice heading outside the main article.
+    # Keep portal and list pages out even if they happen to include a matching heading.
+    detail_headers={
+        'ggzyjy.sc.gov.cn':(r'/jyxx/002002/\d+/\d{8}/[\w-]+\.html','h2.detailed-title#title'),
+        'ggzyfw.beijing.gov.cn':(r'/[a-z0-9]+/\d{8}/\d+\.html','div.div-title'),
+        'ggzy.qingdao.gov.cn':(r'/webTransaction/Announcement/details','p.title_p'),
+    }
+    template=detail_headers.get(location.hostname)
+    if template and not directory_page and re.fullmatch(template[0], location.path):
+        nodes=soup.select(template[1])
+        if len(nodes)==1:
+            name=nodes[0].get_text(' ',strip=True)
+            has_id=re.search(r'(?:项目|合同|采购|招标|标段)(?:编号|代码|编码)\s*[:：]?\s*[A-Za-z0-9]|(?:SDGP|N51)\d{10,}', root.get_text(' ',strip=True))
+            if has_id and 5<=len(name)<=240 and not GENERIC_TITLE.fullmatch(name):
+                out['title']=name
+                out['title_evidence']={'text':name,'locator':'html/'+template[1],'method':'heading'}
     if location.hostname=='jsggzy.jszwfw.gov.cn':
         heading=soup.select_one('h2.ewb-trade-h')
         if heading and heading.get_text(strip=True):
@@ -164,6 +205,8 @@ def _html(data, url, out):
         table.decompose()
     for i, line in enumerate(root.get_text('\n',strip=True).splitlines(),1):
         _block(out,line,f'html/line:{i}')
+    if chunlai_detail and out['title']=='项目公告一览':
+        _chunlai_project_title(out)
     if not out['title'] or GENERIC_TITLE.fullmatch(out['title']):
         _project_title(out)
         if out.get('title_evidence',{}).get('method')=='explicit_project_name':

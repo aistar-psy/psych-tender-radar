@@ -133,6 +133,8 @@ def build(before_path,batch):
 """
     def navigation(active):
         links=[('overview','index.html#overview','首页'),('report','recovery-report.html','市场周报'),('annual','annual-projects.html','近一年明细'),('projects','index.html#projects','项目库'),('coverage','index.html#coverage','覆盖情况'),('sop','sop.html','每周SOP'),('method','index.html#method','实施方案')]
+        if (public_dir(ROOT)/'origin-updates.html').is_file():
+            links.insert(2,('origins','origin-updates.html','原件追补'))
         return '<header class="report-nav"><nav class="report-nav-inner" aria-label="主导航"><a class="report-brand" href="index.html#overview" aria-label="心育采购观察首页">心育采购观察</a><div class="report-links">'+''.join('<a href="'+url+'"'+(' aria-current="page"' if key==active else '')+'>'+label+'</a>' for key,url,label in links)+'</div></nav></header>'
     page=page.replace('</style>','</style><style>'+module_css+'</style>')
     page=page.replace('<main><a href="index.html">← 返回情报工作台</a>',navigation('report')+'<main>')

@@ -35,3 +35,20 @@ class DiaryBrowserChecks(unittest.TestCase):
         self.assertEqual(result['summary']['directory'],1)
         self.assertEqual(result['summary']['unmatched'],1)
         self.assertFalse(result['details'][0]['accepted'])
+
+class DiaryAIReview(unittest.TestCase):
+    def test_separate_reviewed_from_names_and_recheck_new_matches(self):
+        from scripts.sync_diary import audit_ai_cards
+        cards=dict(aiTotals=dict(ai=1,names=1,pending=0,cases=0,related=0),records=[
+          dict(title='心理室设备',aiVerdict='清单或需求',aiBasis='清单列 AI 心理筛查',links=['https://example.org/notice']),
+          dict(title='AI心理服务',aiVerdict='仅品名',aiBasis='仅见产品名称',links=['https://example.org/b']),
+          dict(title='乙校心理健康智能体')])
+        result=audit_ai_cards(cards)
+        self.assertTrue(result['countsMatch'])
+        self.assertEqual(result['counts']['ai'],1)
+        self.assertEqual(result['flags'][0]['title'],'乙校心理健康智能体')
+        cards['records'][0]['aiBasis']='不能证明 AI'
+        cards['aiTotals']['ai']=99
+        result=audit_ai_cards(cards)
+        self.assertFalse(result['countsMatch'])
+        self.assertEqual(len(result['flags']),2)

@@ -87,6 +87,9 @@ def integrate(data,seeds,evidence,out,now,previous=None,receipts=None):
         if existing and existing.get('sourceUrl') not in aliases:aliases.append(existing['sourceUrl'])
         allow_readable=seed.get('intelligenceType') in ('相邻需求','政策/应用观察')
         reads=list({r['url']:r for u in aliases if (r:=fetched.get(canonical_url(u))) and (r.get('validBody') or allow_readable and r.get('readableBody'))}.values())
+        from .origin_proof import review_source,apply_review
+        primary_doc=review_source(seed,fetched) if not shared else None
+        if primary_doc and primary_doc not in reads:reads.append(primary_doc)
         # A multi-notice project page must not mix intent, tender and result fields.
         numbers={re.sub(r'[^a-z0-9]','',r.get('analysis',{}).get('project_number')or'',flags=re.I).lower() for r in reads}
         numbers={n for n in numbers if len(n)>=10}
@@ -105,6 +108,9 @@ def integrate(data,seeds,evidence,out,now,previous=None,receipts=None):
             portal=False
         multi=shared or portal or len(numbers)>1
         best=max(reads,key=lambda r:(r.get('analysis',{}).get('published_at')or'',r.get('text_chars',len(r.get('text','')))),default=None)
+        if primary_doc and not keep_result:
+            best=primary_doc
+        elif keep_result:primary_doc=None
         a=best.get('analysis',{}) if best else {}
         version=hashlib.sha256(json.dumps(sorted((r['url'],r.get('sha256')) for r in reads)).encode()).hexdigest() if reads else None
         observation=seed.get('intelligenceType','待核线索')
@@ -201,6 +207,9 @@ def integrate(data,seeds,evidence,out,now,previous=None,receipts=None):
             else:
                 p.update(title=seed['title'],number=None,sourceQuality='汇聚页已取得，公告阶段待核',detailStatus='同页或所列来源存在多个采购事项/公告阶段，未拆分前不混用日期、金额和供应商',amounts=[],winners=[],products=[],parameters=[],publishedAt=None,deadline=None,openingAt=None,status='公告阶段待核',procurementTime={'value':None,'label':'公告阶段待核'})
                 p['acquisition']={'code':'content_unavailable','label':'汇聚页阶段待核','reason':p['detailStatus'],'attemptedAt':best.get('read_at'),'method':best.get('provider'),'httpStatus':best.get('status_code',200)}
+        if primary_doc:
+            apply_review(p,seed,primary_doc)
+            p['acquisition']={'code':'body_obtained','label':'正文已取得','reason':'核实原件及公告阶段','attemptedAt':primary_doc.get('read_at')}
         if existing and not multi and reads and (old_date!=p.get('publishedAt') or
                 (prior_version and prior_version!=version and before!=material_facts(p))):
             p['importantUpdatedAt']=now
@@ -218,6 +227,30 @@ def integrate(data,seeds,evidence,out,now,previous=None,receipts=None):
         if not p['amountEligible']:p['amountScope']='情报保留披露信息；待核、相邻、批次总包及阶段未核金额不计已核实心理金额'
         elif re.search(r'情报保留披露信息|搜索索引金额待复核|金额口径待核验',p.get('amountScope') or ''):
             p['amountScope']='公开正文已披露金额；预算、限价、成交和合同分别统计，同类多值不合计'
+        if seed.get('supersedingNotice') in aliases and not shared:
+            # The current notice overrides previously cached award fields.
+            p.update(amountEligible=False, amounts=[], winners=[], reportedAmounts=[],
+                     sourceUrl=seed['supersedingNotice'], title=seed['title'],
+                     status='终止或废标',amountScope='原结果已失效，不计入成交统计')
+        # A linked old award, aggregate lot or supplier quotation is not a
+        # verified price for the current notice. Reviews can only restrict use.
+        review=seed.get('originReview') or {}
+        if (review.get('source') in aliases and review.get('materialHash')
+                and review['materialHash']==seed.get('materialHash')):
+            if review.get('hold'):
+                p.update(amountEligible=False,amountScope=review['hold'],reportedAmounts=[],amounts=[])
+            if review.get('withdrawn') or review.get('referenceOnly'):
+                p.update(winners=[],amountEligible=False,amounts=[],reportedAmounts=[])
+            if review.get('withdrawn'):
+                p.update(status='终止或废标',deadline=None,openingAt=None,title=seed['title'],
+                         sourceUrl=review['source'])
+            elif review.get('referenceOnly') and not primary_doc:
+                p.update(status='公告阶段待核',title=seed['title'],sourceUrl=seed['url'],
+                         deadline=None,openingAt=None,publishedAt=None,
+                         procurementTime={'value':None,'label':'当前阶段日期待核'})
+                if review.get('status')=='partial':
+                    p.update(sourceQuality='原始公告待核',detailStatus='目前只有转载或原件入口，待核原件和采购阶段',
+                             acquisition={'code':'content_unavailable','label':'原始公告待核','reason':'已发现入口，原文未读取'})
         if not p.get('matchedTerms'):
             terms=[t for f in cfg['families'] for t in f['terms'] if t.casefold() in (p['title']+' '+(best.get('text','') if best else '')).casefold()]
             p['matchedTerms']=list(dict.fromkeys(terms));p['matchPoints']=[f.get('name',f.get('id','词族')) for f in cfg['families'] if any(t in terms for t in f['terms'])]

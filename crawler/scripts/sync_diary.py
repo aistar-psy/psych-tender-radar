@@ -33,6 +33,32 @@ def replace(path,text):
     tmp.replace(path)
 
 
+def audit_ai_cards(cards):
+    """Cross-check the visible diary, keeping unverified leads separate from market totals."""
+    labels={'清单或需求':'ai','仅品名':'names','关联待核':'pending','应用案例':'cases','相关参考':'related'}
+    counts=dict.fromkeys(labels.values(),0)
+    flags=[]
+    for record in cards.get('records',[]):
+        label=record.get('aiVerdict','')
+        basis=record.get('aiBasis','').strip()
+        kind=labels.get(label)
+        reason=None
+        if kind:
+            counts[kind]+=1
+            if not basis or not record.get('links'):
+                reason='缺少判断依据或来源'
+            elif kind=='ai' and re.search(r'未证AI|不能证明AI|不当成AI|无AI证据',basis.replace(' ',''),re.I):
+                reason='核对否定句与对应分项'
+        elif label or basis:
+            reason='无法识别新标签'
+        elif re.search(r'AI[＋+ ]?心理|心理(?:健康)?(?:大语言模型|大模型|智能体)',record['title'],re.I):
+            reason='标题含相关词，回看正文后判断'
+        if reason:
+            flags.append(dict(title=record['title'],reason=reason))
+    expected=cards.get('aiTotals',{})
+    return dict(counts=counts,countsMatch=counts==expected,displayed=expected,flags=flags)
+
+
 def index(snapshot):
     by_date={}
     day=None
@@ -134,6 +160,9 @@ def run(import_now=False, site=None):
         raise ValueError('card snapshot mismatch')
     result=dict(readAt=receipt['finishedAt'],editions=len(issues),latest=max(issues),cards=len(cards['records']),
                 publicLinks=len({u for _,u in sources(issues)}),imported=False)
+    audit=audit_ai_cards(cards)
+    result['aiReview']=dict(counts=audit['counts'],countsMatch=audit['countsMatch'],flagCount=len(audit['flags']))
+    replace(folder/'ai-review.json',json.dumps(audit,ensure_ascii=False,indent=2))
     canonical=folder/'page-snapshot.json'
     if canonical.exists():
         page=index(load(canonical))
