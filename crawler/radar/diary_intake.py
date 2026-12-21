@@ -9,6 +9,8 @@ from .candidate_urls import is_listing_url
 
 ADJACENT = re.compile(r'谈心谈话|综合行为分析|学生综合画像|特殊学生行为|专项行为支持|行为干预课程|社会与情感能力|社会情感能力|Morning Mood', re.I)
 CASE = re.compile(r'(?:原发|发布|公开|应用|创新|实践)案例|应用实践|应用(?:研发)?参考|已投用')
+CASE_TAG = re.compile(r'^\s*[-*]?\s*\*\*.+?\*\*\s*【(?:AI|应用|实践)案例】',re.S|re.I)
+ROUNDUP = re.compile(r'窗口复查[。:：]?')
 OBSERVATION = re.compile(r'非采购|非招募|研究机会|政策|意见征集|短视频征集|课题')
 
 
@@ -44,6 +46,17 @@ def kind(title,group=''):
     return '待核线索'
 
 
+def _standard_reference(text, links):
+    # Only detach links explicitly identified as non-binding reference
+    # documents. A mixed paragraph with an actual procurement link is unsafe.
+    if not links or not all(re.search(r'试点清单|试点标准稿',link['title']) for link in links):
+        return None
+    match=re.search(r'(?:^|[。；])\s*([\u4e00-\u9fff]{2,8})的(学校心理健康服务标准化试点)',plain(text))
+    if match and re.search(r'不能当作[^。]*招标要求',text):
+        return f'{match[1]}｜{match[2]}（政策参考，非采购）'
+    return None
+
+
 def identity_url(url):
     parsed=urlsplit(url)
     from urllib.parse import parse_qs
@@ -53,7 +66,7 @@ def identity_url(url):
     return (bool(parsed.path.strip('/')) or detail_query) and not is_listing_url(url) and not any(s in parsed.path for s in ('/enterprise/','/industry/','/agencies_'))
 
 
-def _part(title):
+def _part(title, case_tag=False):
     """Only explicit lots or distinctly named application cases can share a URL."""
     name=re.sub(r'\s+', '', title)
     lot=re.search(r'(?:第?([一二三四五六七八九十\d]+)标段|(?:标段|采购包|分包|包)([一二三四五六七八九十\d]+)(?![一二三四五六七八九十\d年月日万元]))', name)
@@ -62,7 +75,7 @@ def _part(title):
         if len(value)==1 and value in '一二三四五六七八九十':
             value=str('一二三四五六七八九十'.index(value)+1)
         return 'lot:'+value
-    if CASE.search(name) and kind(name)=='政策/应用观察':
+    if case_tag or (CASE.search(name) and kind(name)=='政策/应用观察'):
         return 'case:'+re.sub(r'[（(][^（）()]*[）)]$', '', name)
     return None
 
@@ -102,16 +115,28 @@ def _material_update(old, row):
 def import_blocks(blocks, previous, now, reviewed=None):
     previous={r['id']:r for r in previous}
     records={};aliases=defaultdict(set);directory_titles=defaultdict(set)
+    roundups=[];legacy_stubs={}
     for r in previous.values():
+        # Older imports treated a multi-project window recap as an independent
+        # project. Keep reviewed and seeded identities, and only resolve a bare
+        # stub when one named record independently cites that detail page.
+        if (ROUNDUP.fullmatch(r.get('title','')) and r['id'].startswith('intel-')
+                and not r.get('existingIds') and not r.get('originReview')
+                and r.get('aliases')==[r['url']] and identity_url(r['url'])):
+            legacy_stubs[r['id']]=canonical_url(r['url'])
+            continue
         for u in r.get('aliases',[r['url']]):
             if identity_url(u):aliases[canonical_url(u)].add(r['id'])
             elif r.get('title'):directory_titles[(canonical_url(u),r['title'])].add(r['id'])
 
-    def owners(urls, title, day):
+    def owners(urls, title, day, case_tag=False):
         ids={key for u in urls for key in aliases.get(u,())}
-        part=_part(title)
+        part=_part(title,case_tag)
         if not part:return ids
-        parts={key:_part((records.get(key) or previous[key])['title']) for key in ids}
+        parts={}
+        for key in ids:
+            prior=records.get(key) or previous[key]
+            parts[key]=_part(prior['title'],prior.get('caseTag'))
         if len(ids)==1 and part.startswith('case:'):
             key=next(iter(ids));prior=records.get(key) or previous[key]
             # A renamed case in a later edition isn't a second item. Only split
@@ -120,17 +145,20 @@ def import_blocks(blocks, previous, now, reviewed=None):
         return {key for key,value in parts.items() if value in (None,part)}
 
     def add(title,links,text,day,group='',seed=None):
+        case_tag=bool(CASE_TAG.match(text))
+        category='政策/应用观察' if case_tag else kind(title,group)
         if not links:return
         identity=[u for u in links if identity_url(u)]
         canonical=[canonical_url(u) for u in identity]
-        known=next(iter(owners(canonical,title,day)),None)
+        known=next(iter(owners(canonical,title,day,case_tag)),None)
         # When a formerly accepted URL becomes a directory, keep the original
         # intake ID only for the same exact title at that same directory.
         if not identity:
             same=directory_titles.get((canonical_url(links[0]),title),set())
             if len(same)==1:known=next(iter(same))
         basis=canonical[0] if canonical else title+'|'+links[0]
-        if not known and aliases.get(basis) and _part(title):basis+='|'+_part(title)
+        part=_part(title,case_tag)
+        if not known and aliases.get(basis) and part:basis+='|'+part
         key=(seed or {}).get('id') or known or 'intel-'+hashlib.sha256(basis.encode()).hexdigest()[:16]
         if key not in records or '_material' not in records[key]:
             old=records.get(key,previous.get(key,{}))
@@ -139,18 +167,24 @@ def import_blocks(blocks, previous, now, reviewed=None):
             if not identity and old.get('url') and identity_url(old['url']) and old['url'] in retained:
                 identity=[old['url']]
             records[key]={'id':key,'url':identity[0] if identity else links[0],'title':title,'aliases':list(dict.fromkeys(links+retained)),
-                'intelligenceType':kind(title,group),'scopeReason':'按每日巡检明确保留的心理采购/相邻用途线索，核验状态独立展示',
+                'intelligenceType':category,'scopeReason':'按每日巡检明确保留的心理采购/相邻用途线索，核验状态独立展示',
                 'published_at':None,'firstDiscoveredAt':old.get('firstDiscoveredAt',now),
                 'importantUpdatedAt':old.get('importantUpdatedAt',now),'lastObservedAt':now,'diaryDates':list(old.get('diaryDates',[])),
                 'provider':'daily_intelligence_crosscheck','existingIds':(seed or {}).get('existingIds',old.get('existingIds',[])),
                 'source_name':'每日巡检交叉发现','_material':text,'_latestDay':day}
+            if case_tag:records[key]['caseTag']=True
+            if old.get('mergedDiaryIds'):records[key]['mergedDiaryIds']=list(old['mergedDiaryIds'])
             if old.get('referenceLinks'):records[key]['referenceLinks']=list(old['referenceLinks'])
+            if old.get('excludedAliases'):records[key]['excludedAliases']=list(old['excludedAliases'])
         row=records[key];row['aliases']=list(dict.fromkeys(row['aliases']+links))
         if day and day not in row['diaryDates']:row['diaryDates'].append(day)
         if day>row['_latestDay']:
             row['_material']=text;row['_latestDay']=day
-            row.update(title=title,intelligenceType=kind(title,group))
+            row.update(title=title,intelligenceType=category)
+            if case_tag:row['caseTag']=True
+            else:row.pop('caseTag',None)
         for u in canonical:aliases[u].add(key)
+        return key
     # The reviewed crosswalk prevents compound diary paragraphs from merging independent projects.
     for p in reviewed or []:
         fixed_ids=[v['id'] for v in p.get('existing',[]) if p.get('status') in ('已收录','已收录但日期待核验')]
@@ -174,7 +208,56 @@ def import_blocks(blocks, previous, now, reviewed=None):
         if pending and not re.match(r'\s*[-*]?\s*\*\*',text):title=pending
         pending=''
         urls=[r['url'] for r in found]
-        known=owners([canonical_url(u) for u in urls if identity_url(u)],title,day)
+        if ROUNDUP.fullmatch(title):
+            # A single linked paragraph may quote deadlines and prices from
+            # unrelated projects. Only its observation dates are reusable.
+            roundups.append((day,urls))
+            continue
+        # A cited counterexample may even reuse the same procurement number.
+        # Exclude only a link explicitly described as a different project, and
+        # only for the record anchored by the remaining positive links.
+        excluded={canonical_url(link['url']) for link in found
+                  if re.search(r'另一(?:个)?项目|非本项目|不同项目',link['title'])
+                  and re.search(r'标的[^。]{0,20}不同|不是[^。]{0,40}结果|不属于本项目',text)}
+        for u in urls:
+            prior=aliases.get(canonical_url(u),set())
+            if len(prior)==1:
+                key=next(iter(prior))
+                source=records.get(key) or previous[key]
+                if canonical_url(source['url'])==canonical_url(u):
+                    excluded.update(source.get('excludedAliases',[]))
+        if excluded:
+            urls=[u for u in urls if canonical_url(u) not in excluded]
+            if not urls:continue
+        reference=_standard_reference(text,found)
+        if reference:
+            # Earlier crosswalks sometimes listed the supporting standards
+            # as aliases of a procurement. Split only auxiliary aliases, never
+            # the primary URL. Preserve the original observation timestamp.
+            canonical={canonical_url(u) for u in urls}
+            prior_ids=set.intersection(*(aliases.get(u,set()) for u in canonical))
+            inherited=None
+            if len(prior_ids)==1:
+                key=next(iter(prior_ids))
+                prior=records.get(key) or previous[key]
+                if canonical_url(prior['url']) not in canonical:
+                    inherited=prior.get('firstDiscoveredAt')
+                    for u in canonical:aliases[u].discard(key)
+                    for mapping in (previous,records):
+                        if key in mapping:
+                            source=mapping[key]
+                            mapping[key]={**source,'aliases':[u for u in source['aliases'] if canonical_url(u) not in canonical]}
+                            mapping[key].pop('originReview',None)
+            title=reference
+            add(title,urls,text,day,group)
+            keys=owners(canonical,title,day)
+            if len(keys)==1:
+                policy=records[next(iter(keys))]
+                policy['scopeReason']='标准化试点清单与标准稿仅供参考，不作为招标要求或采购计价依据'
+                if inherited:
+                    policy['firstDiscoveredAt']=policy['importantUpdatedAt']=inherited
+            continue
+        known=owners([canonical_url(u) for u in urls if identity_url(u)],title,day,bool(CASE_TAG.match(text)))
         if len(known)>1:
             # A shared index is retained for review, never used to attach a batch
             # amount, a result or a supplier to one of the reviewed subprojects.
@@ -187,7 +270,12 @@ def import_blocks(blocks, previous, now, reviewed=None):
                 if refs:row['referenceLinks']=list(dict.fromkeys(row.get('referenceLinks',[])+refs))
                 if day not in row['diaryDates']:row['diaryDates'].append(day)
             continue
-        add(title,urls,text,day,group)
+        key=add(title,urls,text,day,group)
+        if excluded:
+            row=records[key]
+            row['excludedAliases']=sorted(excluded)
+            row['aliases']=[u for u in row['aliases'] if canonical_url(u) not in excluded]
+            for u in excluded:aliases[u].discard(key)
     for row in records.values():
         if '_material' not in row:
             row['diaryDates']=sorted(set(row['diaryDates']))
@@ -195,7 +283,7 @@ def import_blocks(blocks, previous, now, reviewed=None):
         material=row.pop('_material');digest=hashlib.sha256(material.encode()).hexdigest()
         latest=row.pop('_latestDay')
         old=previous.get(row['id'])
-        if old and latest<old.get('materialDay',max(old.get('diaryDates') or [''])):
+        if old and not ROUNDUP.fullmatch(old.get('title','')) and latest<old.get('materialDay',max(old.get('diaryDates') or [''])):
             row.update(old,aliases=row['aliases'],diaryDates=sorted(set(row['diaryDates'])),lastObservedAt=now)
             continue
         row['materialDay']=latest
@@ -219,7 +307,8 @@ def import_blocks(blocks, previous, now, reviewed=None):
                 row['reportedAmountNote']=row['originReview']['hold']
         row['stageEvidence']=sorted({
             canonical_url(link['url']) for link in markdown_links(material)
-            if identity_url(link['url']) and re.search(r'合同页|合同公告|成交公告|中标公告|结果公告|更正(?:原)?公告|终止公告|废标公告|流标公告|比选原公告|首轮比选|首轮废标|校方比选公告',link['title'])
+            if canonical_url(link['url']) not in row.get('excludedAliases',[])
+            and identity_url(link['url']) and re.search(r'合同页|合同公告|成交公告|中标公告|结果公告|更正(?:原)?公告|终止公告|废标公告|流标公告|比选原公告|首轮比选|首轮废标|校方比选公告',link['title'])
             and ((urlsplit(link['url']).hostname or '').endswith(('.gov.cn','.edu.cn'))
                  or urlsplit(link['url']).hostname in ('www.gcygov.com','gcygov.com'))
         })
@@ -237,7 +326,21 @@ def import_blocks(blocks, previous, now, reviewed=None):
         if old and _material_update(old,row):row['importantUpdatedAt']=now
         row['diaryDates']=sorted(set(row['diaryDates']))
     # Temporary source outages must not erase the prior intake queue.
-    for key,row in previous.items():records.setdefault(key,dict(row))
+    for key,row in previous.items():
+        owners_now=aliases.get(legacy_stubs[key],set()) if key in legacy_stubs else set()
+        if len(owners_now)==1 and key not in records:
+            target=records[next(iter(owners_now))]
+            target['mergedDiaryIds']=sorted(set(target.get('mergedDiaryIds',[]))|{key})
+            target['diaryDates']=sorted(set(target['diaryDates'])|set(row.get('diaryDates',[])))
+            continue
+        records.setdefault(key,dict(row))
+    for day,urls in roundups:
+        for url in urls:
+            ids=aliases.get(canonical_url(url),set())
+            if len(ids)==1:
+                row=records[next(iter(ids))]
+                row['diaryDates']=sorted(set(row['diaryDates'])|{day})
+                row['lastObservedAt']=now
     for ids in aliases.values():
         if len(ids)>1:
             for key in ids:records[key]['sharedSource']=True

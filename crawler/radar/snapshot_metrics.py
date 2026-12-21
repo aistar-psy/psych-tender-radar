@@ -33,6 +33,43 @@ def period_stats(rows, period):
     return counts
 
 
+
+def keep_unchanged_dates(data, public_dir):
+    """Undo transient import timestamps only when the final public facts are identical."""
+    import json
+    from pathlib import Path
+    from .intelligence import material_facts
+    day = (data.get('builtAt') or '')[:10]
+    if len(day) != 10 or not day.replace('-', '').isdigit():
+        return 0
+    baseline = (Path(public_dir).parent / 'data/intelligence/snapshots' /
+                (day.replace('-', '') + '-start') / 'before.js')
+    if not baseline.is_file():
+        return 0
+    text = baseline.read_text()
+    old = json.loads(text[text.index('{'):text.rindex('}') + 1])
+    prior = {r['id']: r for r in old.get('archiveProjects', [])}
+    def facts(r):
+        def values(key, fields):
+            return frozenset(tuple(str(x.get(k) or '') for k in fields) for x in (r.get(key) or []))
+        return (material_facts(r), tuple(r.get(k) for k in (
+            'sourceUrl','title','number','buyer','sourceQuality','status','category',
+            'intelligenceType','bidAt','reportedTimingNotes','reportedAmountNote')),
+            values('sourceLinks', ('url',)), values('reportedAmounts', ('value','type','currency')),
+            values('fullTexts', ('url','sha256')), values('events', ('url','title')))
+    unchanged = 0
+    for row in data.get('archiveProjects', []):
+        prev = prior.get(row.get('id'))
+        if not prev or not str(row.get('importantUpdatedAt') or '').startswith(day):
+            continue
+        if prev.get('importantUpdatedAt') == row['importantUpdatedAt']:
+            continue
+        if facts(prev) == facts(row):
+            row['importantUpdatedAt'] = prev.get('importantUpdatedAt')
+            unchanged += 1
+    return unchanged
+
+
 def attach_metrics(data, public_dir=None):
     from .market_metrics import reconcile_contracts
     rows = data.get('archiveProjects', [])
@@ -44,6 +81,8 @@ def attach_metrics(data, public_dir=None):
             row['buyer'] = buyer_name(row['buyer']) or None
     if public_dir:
         data['contractLinks'] = reconcile_contracts(rows, public_dir)
+    if public_dir:
+        keep_unchanged_dates(data, public_dir)
     annotate_market_exclusions(rows)
     data['previousWeekRange'] = previous_week(data['weekRange'])
     summaries = {}

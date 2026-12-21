@@ -1068,5 +1068,365 @@
     "provenance_url": "https://ggzyjyzx.shandong.gov.cn/art/2026/11/30/art_209870_11598567.html",
     "access_status": "notice_body_verified",
     "discovery_mode": "original_recipe_index_and_notice_links"
+  },
+  {
+    "id": "publisher-4c2d017cd3e7",
+    "name": "中国科学院成都生物研究所",
+    "url": "https://cib.cas.cn/",
+    "domains": [
+      "cib.cas.cn"
+    ],
+    "region": "四川",
+    "tier": "采购单位官网",
+    "provenance_url": "https://cib.cas.cn/xwdt/tzgg/tzgg/202612/t20261218_8326929.html",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购公告，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-0362d75af5b7",
+    "name": "平顶山市政府采购网",
+    "url": "https://pingdingshan.zfcg.henan.gov.cn/",
+    "domains": [
+      "pingdingshan.zfcg.henan.gov.cn"
+    ],
+    "region": "河南",
+    "tier": "地市政府采购",
+    "provenance_url": "https://pingdingshan.zfcg.henan.gov.cn/pingdingshan/content?bz=1&channelCode=H650201&infoId=2060326",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购公告，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-850cf2f67e99",
+    "name": "驻马店市政府采购网",
+    "url": "https://zhumadian.zfcg.henan.gov.cn/",
+    "domains": [
+      "zhumadian.zfcg.henan.gov.cn"
+    ],
+    "region": "河南",
+    "tier": "地市政府采购",
+    "provenance_url": "https://zhumadian.zfcg.henan.gov.cn/zhumadian/content?bz=1&channelCode=H781401&infoId=2060259",
+    "access_status": "portal_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购入口，具体公告及附件待核，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-38b50996218e",
+    "name": "中国地质大学（北京）招标与采购办公室",
+    "url": "https://zbcg.cugb.edu.cn/sfw2/e?page=cms.index",
+    "domains": [
+      "zbcg.cugb.edu.cn"
+    ],
+    "region": "北京",
+    "tier": "采购单位官网",
+    "provenance_url": "https://zbcg.cugb.edu.cn/sfw2/e?page=cms.index",
+    "access_status": "portal_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购入口，具体公告及附件待核，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-26f115c433b1",
+    "name": "上海市女性社会组织发展中心购买服务平台",
+    "url": "https://www.shwngo.org/",
+    "domains": [
+      "www.shwngo.org"
+    ],
+    "region": "上海",
+    "tier": "采购单位官网",
+    "provenance_url": "https://www.shwngo.org/",
+    "access_status": "portal_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购入口，具体公告及附件待核，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-b033a3f63944",
+    "name": "中国联通合作方门户",
+    "url": "https://www.cuecp.cn/",
+    "domains": [
+      "www.cuecp.cn"
+    ],
+    "region": "全国",
+    "tier": "企业采购平台",
+    "provenance_url": "https://www.cuecp.cn/",
+    "access_status": "portal_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购入口，具体公告及附件待核，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-59777b265651",
+    "name": "广东省建东工程监理有限公司中山分公司",
+    "url": "https://www.gdjdjl.com/",
+    "domains": [
+      "www.gdjdjl.com"
+    ],
+    "region": "广东",
+    "tier": "采购代理机构官网",
+    "provenance_url": "https://www.gdjdjl.com/?p=8300",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购公告，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-586afbb34d5d",
+    "name": "深圳市铭达项目管理有限公司",
+    "url": "http://www.zgszmd.com/",
+    "domains": [
+      "www.zgszmd.com"
+    ],
+    "region": "广东",
+    "tier": "采购代理机构官网",
+    "provenance_url": "http://www.zgszmd.com/index.php?c=news&a=detail&pid=4&id=1826",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购公告，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-53a48b996013",
+    "name": "徐州工业职业技术学院招标办",
+    "url": "https://zbb.xzcit.cn/",
+    "domains": [
+      "zbb.xzcit.cn"
+    ],
+    "region": "江苏",
+    "tier": "采购单位官网",
+    "provenance_url": "https://zbb.xzcit.cn/2026/1210/c2715a78177/page.htm",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购公告，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-015144a06b7b",
+    "name": "贵州省招标投标公共服务平台",
+    "url": "http://ztb.guizhou.gov.cn/",
+    "domains": [
+      "ztb.guizhou.gov.cn"
+    ],
+    "region": "贵州",
+    "tier": "省级招标投标平台",
+    "provenance_url": "https://jgsw.guizhou.gov.cn/ywgzx/hqgghzhgl/202610/t20261029_91052592.html",
+    "access_status": "portal_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购入口，具体公告及附件待核，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-16c1f707c676",
+    "name": "常州市公共资源交易中心",
+    "url": "https://ggzy.xzsp.changzhou.gov.cn/",
+    "domains": [
+      "ggzy.xzsp.changzhou.gov.cn"
+    ],
+    "region": "江苏",
+    "tier": "地市公共资源交易",
+    "provenance_url": "https://ggzy.xzsp.changzhou.gov.cn/jyzx/001005/001005001/20260928/6ce3763d-9595-4436-89a7-77e3e44531c5.html",
+    "access_status": "portal_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购入口，具体公告及附件待核，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-2af45ba37036",
+    "name": "青岛市公共资源交易电子服务系统",
+    "url": "https://ggzy.qingdao.gov.cn/",
+    "domains": [
+      "ggzy.qingdao.gov.cn"
+    ],
+    "region": "山东",
+    "tier": "地市公共资源交易",
+    "provenance_url": "https://ggzy.qingdao.gov.cn/webTransaction/Announcement/details?type=12&classId=5071&keyguid=14d2c8e0-efd9-431b-a1a8-37bf0840cabe&projectId=3001239",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购公告，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-50214b3b7f83",
+    "name": "济南公共资源交易中心",
+    "url": "https://jnggzy.jinan.gov.cn/",
+    "domains": [
+      "jnggzy.jinan.gov.cn"
+    ],
+    "region": "山东",
+    "tier": "地市公共资源交易",
+    "provenance_url": "https://jnggzy.jinan.gov.cn/jnggzyztb/front/showNotice.do?iid=b3ca84a430a83bf29c962f30364fd0c8&isnew=1&xuanxiang=1",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购公告，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-b03b7d8df5ac",
+    "name": "南京市公共资源交易中心",
+    "url": "https://njggzy.nanjing.gov.cn/",
+    "domains": [
+      "njggzy.nanjing.gov.cn"
+    ],
+    "region": "江苏",
+    "tier": "地市公共资源交易",
+    "provenance_url": "https://njggzy.nanjing.gov.cn/njweb/zfcg/067002/067002001/20261124/c1fe532dcc1c48b9a13862e987f62295.html",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购公告，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-6e31d7f94e58",
+    "name": "江苏省苏州丝绸中等专业学校",
+    "url": "https://wjezz.wujiang.edu.cn/",
+    "domains": [
+      "wjezz.wujiang.edu.cn"
+    ],
+    "region": "江苏",
+    "tier": "采购单位官网",
+    "provenance_url": "https://wjezz.wujiang.edu.cn/2026_12/07_19/content-183586.html",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购公告，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-7ba2f189922d",
+    "name": "国采云电子招标投标公共服务平台",
+    "url": "https://www.gcygov.com/f",
+    "domains": [
+      "www.gcygov.com"
+    ],
+    "region": "全国",
+    "tier": "招标投标交易平台",
+    "provenance_url": "https://www.gcygov.com/f",
+    "access_status": "portal_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购入口，具体公告及附件待核，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-2f9f34efa595",
+    "name": "行采家采购平台",
+    "url": "https://www.gec123.com/",
+    "domains": [
+      "www.gec123.com"
+    ],
+    "region": "重庆",
+    "tier": "招标投标交易平台",
+    "provenance_url": "https://www.gec123.com/notices/detail/1704598808958242816",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购公告，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-e33627c6f7a2",
+    "name": "宿迁卫校",
+    "url": "https://www.jssqwx.com/",
+    "domains": [
+      "www.jssqwx.com"
+    ],
+    "region": "江苏",
+    "tier": "采购单位官网",
+    "provenance_url": "https://www.jssqwx.com/2026/1209/c23a23435/page.htm",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购公告，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-cdaf92e7e2a3",
+    "name": "莆田学院附属医院",
+    "url": "https://www.ptxyfsyy.com.cn/",
+    "domains": [
+      "www.ptxyfsyy.com.cn"
+    ],
+    "region": "福建",
+    "tier": "采购单位官网",
+    "provenance_url": "https://www.ptxyfsyy.com.cn/news-62905.html",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购公告，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-8e02f35d2739",
+    "name": "福建省顺鑫招标代理有限公司",
+    "url": "http://www.shunxinzb.com/",
+    "domains": [
+      "www.shunxinzb.com"
+    ],
+    "region": "福建",
+    "tier": "采购代理机构官网",
+    "provenance_url": "http://www.shunxinzb.com/article/447/b1b18974.html",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购公告，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-d891c6b8a6f6",
+    "name": "盐城市盐都区人民政府",
+    "url": "https://www.yandu.gov.cn/",
+    "domains": [
+      "www.yandu.gov.cn"
+    ],
+    "region": "江苏",
+    "tier": "地方官方发布",
+    "provenance_url": "https://www.yandu.gov.cn/art/2026/12/14/art_33323_4475491.html",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购公告，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-fa537fa2ca4b",
+    "name": "中国矿业大学徐海学院",
+    "url": "https://xhxy.cumt.edu.cn/",
+    "domains": [
+      "xhxy.cumt.edu.cn"
+    ],
+    "region": "江苏",
+    "tier": "采购单位官网",
+    "provenance_url": "https://xhxy.cumt.edu.cn/a9/db/c23265a698843/page.htm",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购公告，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-ca5dd2afebfa",
+    "name": "漳州发展招标采购网",
+    "url": "https://zbcg.zzdc.com.cn/zzdc/portal/index",
+    "domains": [
+      "zbcg.zzdc.com.cn"
+    ],
+    "region": "福建",
+    "tier": "企业采购平台",
+    "provenance_url": "https://zbcg.zzdc.com.cn/zzdc/portal/index",
+    "access_status": "portal_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购入口，具体公告及附件待核，未完成站内检索式及年度分页。"
+  },
+  {
+    "id": "publisher-4e9e13250a72",
+    "name": "深圳公共资源交易中心自行采购平台",
+    "url": "https://zxcg.szggzy.com/",
+    "domains": [
+      "zxcg.szggzy.com"
+    ],
+    "region": "广东",
+    "tier": "地市交易平台",
+    "provenance_url": "https://zxcg.szggzy.com/jygg/details.html?contentId=20771488&crumb=jygg",
+    "access_status": "notice_body_verified",
+    "discovery_mode": "original_recipe_index_and_notice_links",
+    "registered_at": "2026-12-21",
+    "limitation": "已核实公开采购公告，未完成站内检索式及年度分页。"
   }
 ]

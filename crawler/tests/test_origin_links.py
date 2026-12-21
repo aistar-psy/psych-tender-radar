@@ -13,6 +13,13 @@ SOURCE={'url':BASE,'sha256':'f'*64}
 
 
 class PublicOriginTests(unittest.TestCase):
+    def test_navigation_widgets_are_not_public_documents(self):
+        for route in ('/login?tenantId=1234567','/exposure/jiucuo.html?url=example',
+                      '/EbpuAIRobotService/frame/pages/llm/intelligent_service?appguid=example'):
+            self.assertFalse(public_target('https://example.org'+route))
+        frame=dict(SOURCE,frame_links=[dict(url='/lygweb/',text='iframe 公告正文入口')])
+        self.assertEqual(list(candidates({},frame)),[])
+
     def test_truncated_label_is_not_the_url(self):
         links=[dict(url=TARGET,text='http://notice.example.gov.cn/por...'),
                dict(url=TARGET,text='原始公告')]

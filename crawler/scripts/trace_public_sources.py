@@ -99,6 +99,15 @@ def trace(root, output, cases=None, manifests=()):
             if (rel.get('kind')=='verified_title_lookup' and rel.get('evidence_sha256')
                     and public_target(rel.get('from_url')) and public_target(rel.get('to_url'))):
                 link(rel,manual=True)
+        # Dynamic contract tabs expose files only after a normal browser click.
+        # Preserve the parent evidence and never turn a contract into a seed.
+        for rel in read(root/'data/source-trace/verified_attachments.json'):
+            receipt=receipts.get(canonical_url(rel.get('to_url') or ''),{})
+            if (rel.get('kind')=='public_attachment' and rel.get('evidence_sha256')
+                    and receipt.get('status')=='ok' and receipt.get('kind')=='attachment'
+                    and receipt.get('sha256') and receipt['sha256']==rel.get('attachment_sha256')
+                    and public_target(rel.get('from_url')) and public_target(rel.get('to_url'))):
+                link(rel,manual=True)
     output.mkdir(mode=0o700,parents=True,exist_ok=True)
     write_json(output/'links.json',relations)
     write_json(output/'fetch_queue.json',list(queue.values()))

@@ -36,6 +36,9 @@ def public_target(url):
              'beian.miit.gov.cn','www.beian.gov.cn','www.creditchina.gov.cn','creditchina.gov.cn',
              'qiye.qianlima.com','download.bqpoint.com','sso.bidcenter.com.cn'):
             return False
+        # Navigation widgets can embed long IDs or queries and look like notices.
+        if re.search(r'/(?:login|new_login|register|passport|tts|tts-front|weiboshow)(?:/|\.|$)|/exposure/jiucuo(?:\.|/)|/EbpuAIRobotService/|/llm/intelligent_service',p.path,re.I):
+            return False
         if p.fragment and protected_url("https://example.org/?"+p.fragment.split('?')[-1]):
             return False
         if re.search(r'/downloads/agent\.jsp|/(?:register|login|help|guide|manual|passport)(?:/|\.)',p.path,re.I):
@@ -81,11 +84,13 @@ def candidates(doc,receipt):
             fileword=bool(re.search(r'(?:附件|采购文件|招标文件|报价单|磋商文件|需求清单|技术参数|投标文件|下载)',label))
             download_route=bool(re.search(r'(?:^|/)(?:file|attach|download)|(?:fileid|attachid|attachguid)=',p.path+'?'+p.query,re.I))
             notice_route=bool(re.search(r'/(?:inviteBid/detail|info|news-|zbpage-|biddetail)/?|\.html?$',p.path,re.I))
-            if filelink or method=='frame' or (link.get('kind')=='attachment' and
+            if method=='frame' and not (filelink or download_route or notice_route or DETAIL.search(p.path)):
+                continue
+            if filelink or (method=='frame' and not notice_route) or (link.get('kind')=='attachment' and
                 (download_route or (not notice_route and (fileword or ATTACHMENT.search(label))))):
                 reason='public_attachment'
             else:
-                marked=bool(ORIGIN.search(label) or method=='origin')
+                marked=bool(ORIGIN.search(label) or method=='origin' or (method=='frame' and notice_route))
                 matched=bool(len(label)>15 and len(title)>8 and (label in title or title in label)
                              and re.search('公告|项目|采购|磋商|招标|竞价|中标|成交',title)
                              and host!=urlsplit(base).hostname)

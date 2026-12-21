@@ -46,9 +46,6 @@ SOP是操作规范。浏览器中的人工复核不是机器执行回执；配�
 - 正常浏览器脚本需按README准备Node、Playwright和Chrome；PLAYWRIGHT_MODULE使用实际安装位置。江西TLS兼容错误转正常官网浏览器，不关闭证书校验。
 - 日报分组和江苏站内复核。已建立台账后先用 sync_diary.py --import-now 从本机 data/diary-intake/site-url.txt 读取首页，通过独立 Chrome 逐日核对正文、来源链接及完整分类卡片，不需要预先打开网页。江苏按官网日期字段检索，保留真实分页与断点。
 - 检查当次 browser-receipt.json 和 browser-selection.json 的完成状态、日期、最新期、卡片数及导入结果。旧期补录也须复查。临时失败自动重试一次，受限时停止，改查已连接的源 Page。两种方式都失败时注明缺口，保留离线副本和上次成功日期。日报地址、完整源材料和离线副本仅保存在本机。
-- 同步成功后执行 `.venv/bin/python scripts/lookup_diary_origins.py --live --max-queries 32`。不加 `--live` 只生成计划。逐批核对 `data/origin-lookup/<批次>/summary.json`、`cases.json`、`queries.json` 和 `origin-search.jsonl`。后续轮次优先处理未发起的查询。按项目原名、去公告后缀的名称、主编号、代理编号分别查询。国采云按明文标题检索。省采购网、公共资源交易和校方等平台的限域索引只作线索，受阻或无命中要回到对应官网按名称和编号反查，保留真实回执。搜索结果不能直接标为已核。
-- 逐项核实采购人、项目名、编号、轮次、采购包、首发页面及附件。证据台账保存在本机 `data/origin-lookup/confirmed.json`。保留当前卡片指纹、来源、复核时间、分阶段公告链接、原件摘要值和核对依据。仅入口可读标为 partial。内容更新后重新复核。当前废标不计有效成交，首轮废标与二次公告分别保存。不同标的即使同属一个研究项目也不能合并。
-- 日报每周只读，独立 Chrome 与源 Page 均无需调用日报写入插件。遇到重复认证即停，不循环发起重连。只有获得单独的更新授权时才改动日报，发布前比对源版本、历史日期和原有外链，发布后检查正式归档版本及全部正文块，不能只凭网页打开或插件授权回执判断成功。可执行 `.venv/bin/python scripts/check_diary_release.py --expected 已核对的源快照路径`。只有 verified 表示版本和逐块内容一致，无对照时 readable 仅表示可读。
 - 日报摘要仅作线索。掩码及点击查看不能作为项目编号，目录同名不能证明已找到公告。相同项目的采购、结果与合同分阶段核实。同编号的汇聚页不得清空独立结果公告。
 - 检索受限时按当日同版回执扣除已尝试的唯一原式分支，轮转补查剩余周增量和年度差异。单独记录网页索引返回的首批结果、错域和失败。站外检索结果不能证明站内分页已完成。
 
@@ -74,16 +71,6 @@ PLAYWRIGHT_MODULE=playwright node scripts/jianyu_browser_search.cjs
 .venv/bin/python -m radar.keyword_scan --phase annual_delta --max-queries 96 --max-pages 3
 .venv/bin/python scripts/prepare_index_fallback.py
 ```
-
-### 日报历史线索反查
-
-每次从完整的当日日报快照构建队列，保留标段、括号编号及重发编号。执行上面的 `lookup_diary_origins.py --live --max-queries 32` 后，核对批次目录中的下列记录。
-
-- `followup-cases.json` 包含未核实、部分核实及上次核实满 7 天仍无最终结果的项目。卡片或链接变化时重新核实。相同编号先查 `related-rounds.json` 核对轮次，禁止自动合并不同标段。
-- `origin-search.jsonl` 记录原有定域检索，跨站补查另见 `external-plan.json` 与 `external-search.jsonl`，两个通道各有查询上限。公开索引受限时按未执行项使用可用联网工具，每次写入 id、case、executed_at、query、provider、pages、hits、status。搜索摘要只作候选。
-- `channels.json` 记录转载追源、电子卖场和代理机构的进程状态。检查 `trace/cases.json`、`market/market-log.json`、`agency/events.jsonl` 的逐条结果、终止原因和分页断点。江西、贵州、重庆的省级交易站备用查询及浙江电子卖场的覆盖范围分别记录。仅对已适配的栏目执行翻页。遇到登录或验证要求停止该来源。
-- 只读取正文中的公开来源或附件，分开核对 `linked-notices` 及 `linked-attachments` 的清单。逐条核对采购人、编号、日期、供应商与金额所属阶段后才能写入台账。仅定位到原件的记录保留 partial。关联正文哈希与卡片内容变化时，已有核验失效。
-- 若本批有新的已核阶段，核实本地台账的 `originReview.facts` 及原件摘要值后执行 `.venv/bin/python scripts/origin_report.py`，只导出已核原件与经核实的采购事实。打开 `origin-updates.html` 检查筛选和链接。历史追补单列，周报合计随完整周报重新生成。私有队列和抓取响应不得提交。
 
 ## 正文、附件与源头取证
 

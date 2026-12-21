@@ -4,7 +4,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from .fetch import canonical_url
 from .candidate_urls import is_listing_url
-from .relevance import VERSION, specialty_reason, SPECIALTY, DRILL_SAND, incidental_reason, INCIDENTAL_HINT
+from .relevance import VERSION, specialty_reason, SPECIALTY, DRILL_SAND, incidental_reason, INCIDENTAL_HINT, BIOFEEDBACK_NAME, ADJACENT_SCOPES
 
 GENERIC_TITLE = re.compile(r'^(?:标题待核验|招投标|公开\s*-\s*.{2,50}|[一二三四五六七八九十]+\s*、其他补充事宜|.{1,50}采购信息网-二级单位结果公告|.{1,50}采购代理服务费支出预算编制标准)$')
 
@@ -64,6 +64,45 @@ def result_buyers(text):
  return set(re.findall(r'采购人信息[：:\s]*(?:采购包\d+(?:、采购包\d+)*\s+)?单位名称[：:]\s*([^\n|：:]{3,70})\s*$',text,re.M))
 
 
+def public_source_label(name,url):
+ """A headline from the first discovery is not the name of a publisher."""
+ if (name or '').endswith('（公开发布来源）') and (
+     len(name)>29 or re.search('采购|公告|项目|征集|招标|需求|中标|询价',name)):
+  return urlsplit(url or '').hostname or '公开来源'
+ return name
+
+
+def repair_identity(row,out):
+ changed=False
+ labels={}
+ for ref in row.get('sourceLinks') or []:
+  name=ref.get('name')
+  clean=public_source_label(name,ref.get('url'))
+  if clean!=name:
+   labels[name]=clean
+   ref['name']=clean
+   changed=True
+ if labels and row.get('sourceNames'):
+  row['sourceNames']=list(dict.fromkeys(labels.get(n,n) for n in row['sourceNames']))
+ number=row.get('number') or ''
+ if isinstance(number,str) and number.endswith('项目名称'):
+  # In linearized HTML, "2.项目名称" is the field following "1.项目编号".
+  clean=re.sub(r'(?:2[.、．])?项目名称$', '',number).strip()
+  row['number']=clean if clean and not re.search(r'【[Xx*]+】',clean) else None
+  changed=True
+ if row.get('buyer')=='中国科学院' and row.get('sourceQuality')=='正文已取得':
+  institute=re.match(r'中国科学院[\u4e00-\u9fff]{2,18}?研究所',row.get('title') or '')
+  if institute:
+   for ref in row.get('fullTexts') or []:
+    if ref.get('url')!=row.get('sourceUrl') or not re.fullmatch(r'bodies/[a-f0-9]{64}\.json',ref.get('path','')):continue
+    try:body=json.loads((out/ref['path']).read_text())['text']
+    except (KeyError,ValueError,OSError):continue
+    if institute[0]+'现就' in re.sub(r'\s+','',body):
+     row['buyer']=institute[0]
+     changed=True
+ return changed
+
+
 def repair_notice(row,out):
  if row.get('sourceQuality')!='正文已取得' or row.get('sharedSource'):return False
  if not GENERIC_TITLE.fullmatch(row.get('title','')):return False
@@ -84,6 +123,31 @@ def repair_notice(row,out):
  return False
 
 AGGREGATORS=('bidcenter.com.cn','yfbzb.com','arrbid.com','lfzct.com','ixbang.com','yiliaozhaobiao.com','zhuangxiuzhaobiao.cn','xinxihuazhaobiao.com','yobest.cn','toubiaoke.cn','cgtb.cn','zhaobiaocn.com')
+
+
+def restrict_reposts(row):
+ """Keep the text and reported values, but require evidence of the correct stage."""
+ from .origin_lookup import AGGREGATORS as OTHER_AGGREGATORS
+ domains=AGGREGATORS+OTHER_AGGREGATORS+('zhaobiao.cn','bidradar.com.cn','bidizhaobiao.com')
+ def repost(url):
+  host=urlsplit(url or '').hostname or ''
+  return any(host==d or host.endswith('.'+d) for d in domains)
+ if row.get('sourceQuality')!='正文已取得':return False
+ original_refs={x['url'] for x in row.get('fullTexts',[]) if x.get('url') and
+                '公告' in (x.get('kind') or '') and not repost(x['url'])}
+ if not repost(row.get('sourceUrl')) and not any(repost(a.get('url')) for a in row.get('amounts',[])):
+  return False
+ changed=False
+ if not original_refs and repost(row.get('sourceUrl')) and row.get('intelligenceType') in (None,'心理采购'):
+  row.update(intelligenceType='待核线索',scopeReason='已取得转载正文，原始发布平台和公告阶段待核。')
+  changed=True
+ if row.get('amountEligible') and (not original_refs or any(
+     repost(a.get('url') or row.get('sourceUrl')) or
+     (repost(row.get('sourceUrl')) and a.get('url') not in original_refs)
+     for a in row.get('amounts',[]))):
+  row.update(amountEligible=False,amountScope='转载披露金额尚缺同阶段原件佐证，暂不计入合计。')
+  changed=True
+ return changed
 
 def marketing_page(text,url):
  host=urlsplit(url or '').hostname or ''
@@ -147,13 +211,13 @@ def sanitize_public_evidence(data,out,now):
   if masked_summary(text,url):bad.add(path);continue
   if ('反' in text and '馈' in text) or ('沙' in text and '盘' in text) or '心理' in text:
    compact=re.sub(r'\s+','',text)
-   if SPECIALTY.search(compact) or DRILL_SAND.search(compact) or INCIDENTAL_HINT.search(compact):
+   if SPECIALTY.search(compact) or BIOFEEDBACK_NAME.search(compact) or DRILL_SAND.search(compact) or INCIDENTAL_HINT.search(compact):
     suspect.add(path);texts[path]=text
  def inappropriate(row):
   if row.get('sourceQuality')!='正文已取得':return None
   paths=tuple(x.get('path','') for x in row.get('fullTexts',[]) if x.get('path') not in bad)
   title=row.get('title') or ''
-  if not paths or not (suspect.intersection(paths) or SPECIALTY.search(title) or DRILL_SAND.search(title)):return None
+  if not paths or not (suspect.intersection(paths) or SPECIALTY.search(title) or BIOFEEDBACK_NAME.search(title) or DRILL_SAND.search(title)):return None
   if '心理' in title and not re.search('不含|不包括|不包含|不采购',title):return None
   key=(title,paths)
   if key not in decisions:
@@ -170,10 +234,11 @@ def sanitize_public_evidence(data,out,now):
   keep=[]
   for p in rows:
    reason=inappropriate(p)
-   if reason and reason.startswith('仅见服务对象'):
-    if p.get('intelligenceType') not in ('相邻需求','政策/应用观察'):
-     p.update(intelligenceType='相邻需求',amountEligible=False,scopeReason=reason,
-              amountScope='仅有人员或服务背景线索，不计已核实心理采购金额')
+   if reason in ADJACENT_SCOPES:
+    if p.get('intelligenceType') not in ('相邻需求','政策/应用观察') or p.get('amountEligible'):
+     kind='政策/应用观察' if p.get('intelligenceType')=='政策/应用观察' else '相邻需求'
+     p.update(intelligenceType=kind,amountEligible=False,scopeReason=reason,
+              amountScope=ADJACENT_SCOPES[reason])
      changed=True
     reason=None
    if reason:
@@ -188,6 +253,7 @@ def sanitize_public_evidence(data,out,now):
    keep.append(p)
   if len(keep)!=len(rows):rows[:]=keep;changed=True
   for p in rows:
+   if repair_identity(p,out):changed=True
    if repair_notice(p,out):changed=True
    if repair_result_fields(p,out):changed=True
    for field in ('buyer','number'):
@@ -206,6 +272,8 @@ def sanitize_public_evidence(data,out,now):
     _unverified(p,'仅有数据商城或推广页，未取得可核实的公告正文或采购附件',now)
    else:
     _unverified(p,'商业站页面含会员摘要或关键正文掩码，未作为详细正文；继续追查公开发布源',now,'摘要或掩码待核')
+  for row in rows:
+   if restrict_reposts(row):changed=True
   return demoted,changed
  archive_demoted,_=clean(data.get('archiveProjects',[]),'archive');history_demoted=0
  for run in data.get('runs',[]):

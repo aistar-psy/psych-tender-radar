@@ -54,6 +54,15 @@ def identifiers(text):
     # A neighbouring project mentioned in the narrative is NOT an alias.
     text = unicodedata.normalize('NFKC',text).translate(str.maketrans('‐‑‒–—﹣','------'))
     text = re.split('另见|有别于|不同于|另一个|其他项目|与同校|与 *[A-Z]{2}', text)[0]
+    # Keep separate package and agency IDs. Suppress a shortened reprint only
+    # when both the corrected ID and the missing last character are explicit.
+    if re.search(r'原(?:线索|转载|编号).{0,6}(?:漏|缺|少)(?:末位|最后一位)', text):
+        corrected=[m.group() for m in ID.finditer(text)
+                   if re.search(r'(?:正式|官方|原件)(?:项目)?编号\s*:?\s*$',text[max(0,m.start()-16):m.start()])]
+        for full_id in corrected:
+            short=re.escape(full_id[:-1])
+            text=re.sub(r'((?:原转载|原线索)(?:项目)?编号\s*:?\s*)'+short+r'(?![A-Za-z0-9/_-])',
+                        r'\1', text)
     return list(dict.fromkeys(x for x in ID.findall(text)
                               if len(x)>=7 and not re.fullmatch(r'1[3-9]\d{9}',x)))[:4]
 

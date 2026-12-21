@@ -83,3 +83,35 @@ class CandidateUrlTests(unittest.TestCase):
             'https://example.edu.cn/ts_i_02_s_0_a_0_t_03050041_p_1.html',
         ):
             with self.subTest(url=url): self.assertFalse(is_listing_url(url))
+
+    def test_university_cms_columns_and_observed_procurement_indexes(self):
+        from radar.diary_intake import identity_url
+        from radar.documents import parse_document
+        for url in (
+            'https://www.njxzc.edu.cn/1/main.psp',
+            'https://zbcg.example.edu.cn/main.psp?page=2',
+            'https://example.edu.cn/tzgg/list.htm',
+            'https://example.edu.cn/29/list10.htm',
+            'https://example.edu.cn/29/list_2.html',
+            'https://zbcg.zzdc.com.cn/zzdc/portal/index',
+            'https://b2b.10086.cn/b2b/main/preIndex.html',
+            'https://www.yandu.gov.cn/module/xxgk/search_custom.jsp?fieldConfigId=108090&fields=',
+        ):
+            with self.subTest(url=url):
+                self.assertTrue(is_listing_url(url))
+                self.assertFalse(identity_url(url))
+                html = '<html><body><h1>中学心理服务采购公告</h1><main>项目概况 预算10万元</main></body></html>'
+                self.assertEqual(parse_document(html.encode(),url,'text/html')['page_kind'], 'non_notice')
+
+    def test_cms_detail_routes_and_other_domains_remain_usable(self):
+        for url in (
+            'https://www.njxzc.edu.cn/2e/74/c3561a142964/page.htm',
+            'https://www.njxzc.edu.cn/49/63/c5698a149859/page.htm',
+            'https://example.edu.cn/29/main.psp?articleId=108070',
+            'https://example.edu.cn/list.htm?infoId=124',
+            'https://b2b.10086.cn/b2b/main/preIndex.html#/notice/detail/234567',
+            'https://example.org/1/main.psp',
+            'https://example.org/module/xxgk/search_custom.jsp',
+        ):
+            with self.subTest(url=url):
+                self.assertFalse(is_listing_url(url))

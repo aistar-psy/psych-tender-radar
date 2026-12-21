@@ -108,7 +108,7 @@ def build():
         f"共探测 {probe['probed']} 个来源入口，HTTP 读取到页面的有 {probe['accessible']} 个。"
         f"站内检索取得 {counts['nativePages']} 页结果，已核实完成全分支、全年分页的来源为 {counts['complete']} 个。",
         f"逐站原式尝试 {receipts['queriesAttempted']} 次，周增量 {channels['weekly_original']} 次，年度差异 {channels['annual_delta']} 次。"
-        f"其中可判读 {receipts['queriesExecuted']} 次，"
+        f"其中可判读 {receipts['queriesExecuted']} 次，含首屏未返回结果 {sum(r.get('status') in ('completed_empty_results','empty') and r.get('channel','') not in ('adjacent_discovery','mother_bundle_wide','regional_original') and current_receipt(r,day,sha) for r in logs)} 次，"
         f"首批索引结果待核 {receipts['unverifiedIndexQueries']} 次，失败或不符合条件 {receipts['failedQueries']} 次。"
         f"涉及 {len(sites)} 个来源和 {len(branches)} 个不同分支。索引返回空结果不能证明站内无公告。",
         f"另执行地区查询 {channels['regional_original']} 次、相邻需求 {channels['adjacent_discovery']} 次、"
@@ -132,6 +132,14 @@ def build():
         notes.append(f"{name}公开检索尝试 {c['attempts']} 个宽种子，读取 {c['pages']} 页。"
                      + (gaps+'。' if gaps else '') + ('尚未核实对应网址的列表标题不作为项目发布。' if key=='aggregator_jianyu360' else ''))
     notes.append('商业站权限、部分省级平台动态检索、扫描件及企业非公开采购仍存在缺口。')
+    controls=read(folder/'sources/controls.json',[])
+    if controls:
+        notes.append(f"本轮 {len(controls)} 个新增来源用已知公告做限域反查，首屏找回同一网址 {sum(bool(x.get('matched')) for x in controls)} 个。其余来源仍需站内核实。")
+    review=read(folder/'ai-checked.json',{})
+    sync=review.get('sync') or {}
+    if review.get('verifiedReceipt') and sync.get('readAt')==selection.get('readAt') and sync.get('readAt'):
+        c=sync['aiReview']['counts']
+        notes.append(f"日报原分组中，清单或需求 {c['ai']} 条、仅品名 {c['names']} 条、关联待核 {c['pending']} 条、应用案例 {c['cases']} 条、相关参考 {c['related']} 条。周报以同一分项的技术和心理任务为准，单有产品名或机构名不确认 AI 应用。")
     if cards:
         c=cards['summary']
         notes.append(f"日报分类页另有 {c['total']} 张跨期项目卡片。按链接对应一条台账 {c['single']} 张，同链接按标题区分 {c['distinguished']} 张，多条候选待核 {c['ambiguous']} 张，同名索引待核 {c['directory']} 张，未关联 {c['unmatched']} 张。")

@@ -86,6 +86,55 @@ def lot_line(item, out):
     return tr(href(item['sourceUrl'], item['title'])+' '+detail(item),name,esc(item['kind']),price,note+href(item['evidenceUrl'],'证据来源'))
 
 
+
+def reviewed_examples(folder, annual):
+    """Show only a public receipt with its matching body, never private card text."""
+    samples = []
+    file = folder/'ai-checked.json'
+    if file.exists():
+        for check in read(file).get('checking', []):
+            if check.get('suggested') != '清单或需求' or check.get('level') != '原公告及结果':
+                continue
+            for item in check.get('evidence', []):
+                excerpt = item.get('excerpt', '')
+                if not (re.search('智能视觉|人工智能|大模型|AI',excerpt) and
+                        re.search('心理|情绪',excerpt) and re.search('监测|预警|评估|干预|辅导|咨询',excerpt)):
+                    continue
+                for r in annual:
+                    if r.get('intelligenceType') != '心理采购' or r.get('sourceQuality')!='正文已取得':
+                        continue
+                    ref = next((f for f in r.get('fullTexts', []) if f.get('url')==item.get('url')
+                                and f.get('sha256') and f['sha256']==item.get('sha256')),None)
+                    if not ref or not re.fullmatch('bodies/[a-f0-9]{64}[.]json',ref.get('path','')):
+                        continue
+                    text = read(public_dir(ROOT)/ref['path']).get('text','')
+                    if not all(re.sub(r'\s+','',part) in re.sub(r'\s+','',text) for part in re.split('[；，]',excerpt)):
+                        continue
+                    samples.append(tr(href(item['url'],r['title']),esc(excerpt),esc(item['locator']),detail(r)))
+                    break
+    result = ''
+    if samples:
+        result = '<h3>本轮核到的 AI 心理需求</h3><p>技术和心理任务出现在同一项采购要求中。此处只确认需求，实际交付情况另查验收公告。</p>'
+        result += table(['采购原文','同一分项的依据','条款位置','档案'],samples,'confirmed-ai')
+    contracts = folder/'contract-review.json'
+    if contracts.exists():
+        from radar.origin_links import public_target
+        edges = {(e['from_url'],e['to_url'],e.get('attachment_sha256')) for e in
+                 read(ROOT/'data/source-trace/verified_attachments.json') if e.get('kind')=='public_attachment'}
+        rows = []
+        for c in read(contracts):
+            key = (c['source'].split('#')[0],c['url'],c['sha256'])
+            if (key not in edges or not public_target(c['url']) or c['stage']!='采购合同'
+                    or not re.fullmatch('[0-9a-f]{64}',c['sha256'])):
+                raise ValueError('Missing or mismatched contract reference')
+            rows.append(tr(href(c['source'],c['buyer']),esc(c['project']),href(c['url'],'包 '+str(c['lot'])+' · 合同 PDF'),
+                          esc(c['supplier']),esc(c['contractDate']),esc(c['contract']),f"{float(c['contractAmount']):,.2f}"))
+        if rows:
+            result += '<h3>历史合同分包核对</h3><p>从采购合同栏目逐份读取，按项目编号和供应商对照中标公告的包号。影印文件保留原件链接，仅核对合同关键字段。各阶段分列，以下金额不另计入本周或年度合计。</p>'
+            result += table(['采购单位与公告','项目编号','原件','合同供应商','签订日期','合同编号','合同金额（元）'],rows,'verified-contracts')
+    return result
+
+
 def build():
     out=public_dir(ROOT)
     data=read_snapshot(out/'data.js')
@@ -147,7 +196,7 @@ def build():
 <section id="market"><h2>采购单位与中标供应商</h2><p>按采购单位、项目编号和分包归并，各展示最多 10 家。仅计有正文、采购对象明确、可按编号归并的心理采购样本。中标方须见于明确结果公告，合同供应商和代理机构不计入。样本量相同按教育类数量及名称排序。</p>
 <div class="cols">{rank(focus['buyers'],'采购单位')}{rank(focus['suppliers'],'中标供应商')}</div>
 <p>年度 {len(annual):,} 条情报中，{original:,} 条已有地区，{supplied} 条依据采购人、地址或标题补充，其中 {inferred} 条使用巡检标题地区。另有 {len(annual)-original-supplied} 条缺少明确地区。可在<a href="index.html#projects">项目库按地区筛选</a>并查看补充依据。</p>
-<h3>AI 心理采购样例</h3><p>优先展示校园项目，按公告时间选择最多 10 个样例，保留缺编号但有正文的记录。</p>{ai}</section>
+{reviewed_examples(folder,annual)}<h3>AI 心理品名线索 · 功能待核</h3><p>以下项目按公告标题筛选，校园项目优先。须在同一分项核实 AI 技术与心理任务后，才能确认具体应用。</p>{ai}</section>
 <section id="daily"><h2>日报逐条对照</h2><p>本次核对 {audit['diary_editions']} 期巡检台账，已登记 {len(rows)} / {len(seeds)} 条，对应 {len(set(r['id'] for r in rows))} 份年度档案。其中 {audit['matched_with_body']} 条关联的档案已有正文，具体标段、公告阶段仍需核对。点击项目名打开来源，索引和转载仍标为待核。</p>
 {card_text}
 <p class="note">本轮首次登记 {len(added)} 条。其中 {prior} 条在 {esc(old['builtAt'][:10])} 的冻结快照已有标识或来源链接，另有 {len(added)-prior} 条当时未对应。跨站转载、后续公告、迟收录和新发布都可能产生差异。导入后能对应，不能证明周报独立检索到了全部项目。</p>

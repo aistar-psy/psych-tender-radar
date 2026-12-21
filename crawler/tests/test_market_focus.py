@@ -71,7 +71,8 @@ class TestMarketFocus(unittest.TestCase):
         self.assertFalse(market_focus([a, b])['suppliers'])
 
     def test_ai_requires_direct_link(self):
-        for title in ('心理咨询室、AI循证教研录播教室设备采购公告', '人工智能医学院心理量表采购',
+        for title in ('人工智能心理学实验室设备系统采购进口产品采购公示', '心理服务平台（不含AI心理测评）采购',
+                      '心理咨询室、AI循证教研录播教室设备采购公告', '人工智能医学院心理量表采购',
                       '心理健康中心AI打印机采购', '采购RAIN心理平台', '校园心理AI比选项目监理服务',
                       '基于大模型的学生发展支持系统、心理关爱系统采购公告'):
             self.assertFalse(market_focus([notice(1, title=title)])['ai'], title)

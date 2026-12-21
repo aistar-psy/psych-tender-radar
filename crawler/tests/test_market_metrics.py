@@ -142,6 +142,8 @@ class MarketMetricsTests(unittest.TestCase):
     def test_mixed_or_unattributed_price_is_kept_for_review(self):
         for row in [notice(title='高中部提升建设工程EPC总承包', matchEvidence=[{'text': '包含心理咨询室'}]),
                     notice(title='理化生、心理咨询室设备采购项目'),
+                    notice(title='少队活动室、心理咨询室改造工程政府采购合同公告'),
+                    notice(title='心理辅导室及少先队活动室设施采购项目'),
                     notice(title='社区功能室建设及心理健康教育中心维修改造及新生公寓粉刷'),
                     notice(title='校园文化及心理健康部室项目政府采购合同公告'),
                     notice(title='心理健康管理系统采购', products=[{'text': '人工智能体育课、心理系统、健康体检'}])]:

@@ -9,6 +9,20 @@ def is_listing_url(url):
         host, path = (parsed.hostname or '').lower(), parsed.path.lower()
     except (TypeError, ValueError):
         return False
+    # University CMS channel indexes and paginated lists often include many
+    # real notice titles and dates. Article routes (e.g. .../page.htm) differ.
+    # Preserve detail IDs passed through a query or client-side router.
+    routed=any(k.lower() in ('id','p','articleid','aid','noticeid','infoid','projectid','ggid','detailid')
+               for k in parse_qs(parsed.query)) or bool(re.search(r'(?:detail|article|notice|(?:^|[?&])\w*id=)',parsed.fragment,re.I))
+    if not routed:
+        if host.endswith('.edu.cn') and re.search(r'/(?:main\.psp|list(?:\d+|_\d+)?\.(?:html?|psp))/?$',path):
+            return True
+        if (host,path.rstrip('/')) in {
+            ('zbcg.zzdc.com.cn','/zzdc/portal/index'),
+            ('b2b.10086.cn','/b2b/main/preindex.html'),
+            ('www.yandu.gov.cn','/module/xxgk/search_custom.jsp'),
+        }:
+            return True
     if path in ('', '/') and not parsed.query and host in ('www.uwh.edu.cn','www.qhpolice.edu.cn','wbs.wut.edu.cn','xsc.ahwsjkxy.edu.cn','xsc.dgpt.edu.cn'):
         return True
     if host == 'gdpt.edu.cn' or host.endswith('.gdpt.edu.cn'):

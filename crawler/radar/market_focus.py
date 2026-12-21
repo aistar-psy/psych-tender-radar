@@ -31,6 +31,15 @@ _AI_CONTEXT = re.compile(
 )
 
 
+def ai_product_title(title, buyer):
+    # A lab or discipline can supply both keywords with no AI deliverable.
+    text = _norm(title).replace(_norm(buyer), '')
+    text = re.sub(_AI + r'心理学(?:实验室|研究院|研究所|系|学院|专业)', '', text)
+    if re.search(r'不(?:含|包括|涉及|要求|采购)(?:任何)?' + _AI + r'|无须AI|非AI', text):
+        return False
+    return bool(_AI_CONTEXT.search(text))
+
+
 def _entity(value):
     name = buyer_name(value).strip('　 。')
     normal = _norm(name)
@@ -128,7 +137,7 @@ def market_focus(rows):
         if not ranked:
             continue
         examples = [item for item in ranked
-                    if _AI_CONTEXT.search(_norm(item[1]['title']).replace(_norm(item[0]), ''))
+                    if ai_product_title(item[1]['title'], item[0])
                     and not re.search(r'项目研发设备|项目配套装修|监理服务', item[1]['title'])]
         if examples:
             ai.append(max(examples, key=lambda item: _date(item[1])))

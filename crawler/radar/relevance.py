@@ -7,7 +7,7 @@ Missing evidence is quarantined for review; it does not prove market absence.
 import re
 from .search_recipes import keyword_text
 
-VERSION = '2026-12-14.4'
+VERSION = '2026-12-21.1'
 TARGET = re.compile(
     r'心理|心育|精神卫生|精神健康|精神障碍|精神测评|抑郁|焦虑|孤独症|自闭症|多动症|'
     r'情绪(?:调节|识别|训练|管理|疏导|宣泄|问题|监测)|无感式情感分析|压力管理|危机干预|'
@@ -26,6 +26,7 @@ SPECIALTY = re.compile(
     r'(?:盆底(?:肌|肌肉)?(?:康复|电刺激)?|胃肠(?:动力)?|肛肠|(?:功能性)?便秘|排便障碍)(?:电刺激与|电刺激及)?生物反馈'
     r'|生物反馈(?:胃(?:肠)?动力|胃肠道|神经肌肉刺激|神经功能重建|盆底(?:肌|康复)|及低频电刺激)'
     r'|生物反馈[,，](?=恢复盆底肌力)|生物反馈及Kegel训练'
+    r'|吞咽(?:障碍)?(?:肌电)?生物反馈(?:刺激|治疗|训练)?仪'
     r'|肌电生物反馈仪(?=(?:PT治疗床|[^。|]{0,20}四肢联动))')
 DRILL_SAND = re.compile(r'沙盘(?:推演|演练|作战|应急指挥)|(?:应急预案|战术|防汛|实战演练)沙盘')
 
@@ -46,7 +47,32 @@ INCIDENTAL = (
 _PROPERTY_SITE = re.compile(
     r'心理(?:健康|咨询|服务|辅导)(?:中心|室)(?=(?:[及和与、,，]?(?:司法鉴定所|卫生所|快递中心|行政楼|教学楼|办公楼|宿舍楼|食堂|图书馆)|的?(?:保洁|物业|清洁|清扫|卫生打扫)))')
 _ADJACENT_ONLY = re.compile(r'生理(?:特征)?[、,，]心理特点|心理咨询师等配合工作人员定期开展相关的特色活动')
-INCIDENTAL_HINT = re.compile(r'心理(?:健康|服务|咨询|辅导|特点|沙盘|需求)|心理[^|\n]{0,14}(?:中心|有限公司|服务部|工作室|协会)\s*\|')
+# Only consume an incidental subject or duty when both the procurement
+# context and neighbouring terms match. Keep other items on the same line.
+_CONTEXTUAL = (
+    ('综合数据库学科列举', re.compile(r'期刊|数据库'),
+     re.compile(r'(?:生命科学\s*[、，,]\s*心理学?(?=\s*[、，,]\s*(?:商业|经济))'
+                r'|计量经济学和金融\s*[、，,]\s*心理学(?=\s*[、，,]\s*社会科学)'
+                r'|学科包含教育\s*[、，,]\s*心理学?(?=\s*[、，,]\s*社会[、，,]经济管理))')),
+    ('适应性培训课程列举', re.compile(r'退役(?:军人|士兵).*适应性培训'),
+     re.compile(r'社情\s*[、，,]\s*心理学(?=\s*[、，,]\s*国家政策)')),
+    ('教练临场职责', re.compile(r'教练(?:团队|员)?服务'),
+     re.compile(r'临场指挥\s*[及与和、]\s*心理调控指导(?=\s*[，,]\s*赛后)')),
+)
+_MIXED_SCHOOL = re.compile(r'(?:教学楼|校舍|公寓楼|综合楼).*(?:建设|施工|工程)')
+_ROOM_IN_PLAN = re.compile(
+    r'教室[，,、](?:1|一)间心理(?:咨询|辅导)室(?=[，,、][一二三四五六七八九十\d]+间[^。；，、|\n]{0,10}教室)')
+BIOFEEDBACK_NAME = re.compile(r'(?:脑电|团体)生物反馈(?:治疗|训练)?(?:仪|系统|设备)')
+_DEVICE_USE = re.compile(r'情绪|情感调节|减压|压力调节|身心放松|认知能力评估|注意力缺陷|精神科')
+PEOPLE_ONLY = '仅见服务对象心理特点或人员配备，未明确采购心理服务'
+ROOM_ONLY = '仅见教学楼房间清单中的心理咨询室，未见独立心理服务或设备需求'
+DEVICE_ONLY = '仅见团体或脑电生物反馈设备品名，心理用途尚待核实'
+ADJACENT_SCOPES = {
+    PEOPLE_ONLY: '仅有人员或服务背景线索，不计已核实心理采购金额',
+    ROOM_ONLY: '未披露独立心理采购项目，不计整项工程金额',
+    DEVICE_ONLY: '设备用途待核，不计已核实心理采购金额',
+}
+INCIDENTAL_HINT = re.compile(r'心理(?:学|[、，,](?:商业|经济|社会)|调控|健康|服务|咨询|辅导|特点|沙盘|需求)|心理[^|\n]{0,14}(?:中心|有限公司|服务部|工作室|协会)\s*\|')
 
 
 def incidental_context(title, text):
@@ -57,6 +83,11 @@ def incidental_context(title, text):
         text, n = rule.subn(' ', text)
         if n:
             reasons.append(label)
+    for label, context, rule in _CONTEXTUAL:
+        if context.search(title or ''):
+            text, n = rule.subn(' ', text)
+            if n:
+                reasons.append(label)
     if re.search('物业|保洁|清洁', title or ''):
         text, n = _PROPERTY_SITE.subn(' ', text)
         if n:
@@ -69,13 +100,22 @@ def incidental_reason(title, texts):
     lines = [re.sub(r'[ \u3000\t]+', '', s) for s in texts if s]
     remaining, reasons = incidental_context(title, '\n'.join(lines))
     adjacent = bool(_ADJACENT_ONLY.search(remaining))
-    if not reasons and not adjacent:
+    rooms = devices = 0
+    if _MIXED_SCHOOL.search(title or ''):
+        remaining, rooms = _ROOM_IN_PLAN.subn(' ', remaining)
+    if '生物反馈' in remaining and not _DEVICE_USE.search(remaining):
+        remaining, devices = BIOFEEDBACK_NAME.subn(' ', remaining)
+    if not (reasons or adjacent or rooms or devices):
         return None
     remaining = purchase_context(_ADJACENT_ONLY.sub(' ', remaining))
     if TARGET.search(remaining) or HOTLINE_TARGET.search(remaining):
         return None
+    if devices:
+        return DEVICE_ONLY
+    if rooms:
+        return ROOM_ONLY
     if adjacent and not reasons:
-        return '仅见服务对象心理特点或人员配备，未明确采购心理服务'
+        return PEOPLE_ONLY
     return '仅命中' + '、'.join(reasons) + '，未定位独立的心理采购需求'
 
 

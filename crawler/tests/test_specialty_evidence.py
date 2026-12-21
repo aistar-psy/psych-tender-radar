@@ -10,7 +10,7 @@ from radar.relevance import specialty_reason, assess_relevance
 
 class SpecialtyTests(unittest.TestCase):
     def test_specific_disease_only_removed_even_when_line_wraps(self):
-        for text in ('盆底生物反馈治疗仪', '生物反馈胃肠 动力仪', '生物反馈胃动力仪',
+        for text in ('吞咽肌电生物反馈刺激仪', '盆底生物反馈治疗仪', '生物反馈胃肠 动力仪', '生物反馈胃动力仪',
                      '功能性便秘生物反馈仪', '生物反馈神经肌肉刺激治疗仪'):
             with self.subTest(text=text):
                 self.assertTrue(specialty_reason([text]))
@@ -59,6 +59,27 @@ class EvidenceRefreshTests(unittest.TestCase):
                     sourceQuality='正文已取得',fullTexts=list(refs),intelligenceType='心理采购',
                     amounts=[{'type':'预算','value':200000}],amountEligible=True)
 
+    def test_correct_joined_notice_fields_and_source_name(self):
+        ref=self.evidence('1.项目编号：GMZX202612070302.项目名称：心理咨询热线服务')
+        row=self.row(ref)
+        label='另一学校心理室采购需求方案（公开发布来源）'
+        row.update(number='GMZX202612070302.项目名称',sourceNames=[label],
+                   sourceLinks=[dict(url=ref['url'],name=label)])
+        sanitize_public_evidence(dict(archiveProjects=[row]),self.public,'test')
+        self.assertEqual(row['number'],'GMZX20261207030')
+        self.assertEqual(row['sourceNames'],['example.com'])
+        self.assertEqual(row['sourceLinks'][0]['name'],'example.com')
+
+    def test_full_institute_buyer_requires_matching_public_body(self):
+        name='中国科学院成都生物研究所'
+        row=self.row(self.evidence(name+'现就研究生心理咨询服务进行公开比选采购'))
+        row.update(title=name+'研究生心理咨询服务采购项目',buyer='中国科学院')
+        sanitize_public_evidence(dict(archiveProjects=[row]),self.public,'test')
+        self.assertEqual(row['buyer'],name)
+        row.update(title='中国科学院其他研究所心理健康服务',buyer='中国科学院')
+        sanitize_public_evidence(dict(archiveProjects=[row]),self.public,'test')
+        self.assertEqual(row['buyer'],'中国科学院')
+
     def test_marketplace_is_not_notice_or_attachment_and_is_preserved_privately(self):
         ad = self.evidence('首页 招投标大数据 大数据商城', 'https://shuju.bidcenter.com.cn/', '公开附件')
         p = self.row(ad)
@@ -93,6 +114,38 @@ class EvidenceRefreshTests(unittest.TestCase):
         self.assertEqual(len(data['archiveProjects']), 1)
         self.assertEqual(p['sourceQuality'], '正文已取得')
 
+    def test_only_names_or_rooms_are_adjacent_until_specific_use_is_found(self):
+        for title, text in [
+            ('团体生物反馈仪','标段名称 | 团体生物反馈仪'),
+            ('儿童康复类设备采购项目C包','脑电生物反馈治疗仪 | 物理治疗、康复及体育治疗仪器设备'),
+            ('某中学教学楼及学生公寓楼建设项目施工','1间智能评课教室，1间心理咨询室，3间新高考走班教室'),
+        ]:
+            with self.subTest(title=title):
+                ref = self.evidence(text)
+                adjacent = dict(self.row(ref),title=title)
+                mental = dict(self.row(ref,self.evidence('另配情绪调节与焦虑干预设备',kind='公开附件')),title=title)
+                data = dict(archiveProjects=[adjacent,mental])
+                for _ in range(2):
+                    sanitize_public_evidence(data,self.public,'test')
+                    self.assertEqual(data['archiveProjects'],[adjacent,mental])
+                    self.assertEqual(adjacent['intelligenceType'],'相邻需求')
+                    self.assertFalse(adjacent['amountEligible'])
+                    self.assertEqual(adjacent['fullTexts'],[ref])
+                    self.assertEqual(mental['intelligenceType'],'心理采购')
+                    self.assertTrue(mental['amountEligible'])
+
+    def test_preserve_mental_team_and_equipment_with_explicit_use(self):
+        for text in ('合同包2（心理团队）专项服务','团体生物反馈仪，用于缓解情绪压力',
+                     '脑电生物反馈治疗仪和认知能力评估系统','吞咽肌电生物反馈刺激仪及心理测评系统',
+                     '心理咨询室设备采购，含放松训练椅和沙盘游戏器材'):
+            with self.subTest(text=text):
+                row = self.row(self.evidence(text))
+                data = dict(archiveProjects=[row])
+                sanitize_public_evidence(data,self.public,'test')
+                self.assertEqual(data['archiveProjects'],[row])
+                self.assertEqual(row['intelligenceType'],'心理采购')
+                self.assertTrue(row['amountEligible'])
+
     def test_curated_disease_retained_but_removed_from_totals(self):
         p = self.row(self.evidence('生物反馈胃动力仪'))
         p['diaryDates']=['2026-12-13']
@@ -124,6 +177,12 @@ class EvidenceRefreshTests(unittest.TestCase):
 
 class IncidentalUseTests(unittest.TestCase):
     EXAMPLES = [
+        ('大学Wiley电子期刊数据库采购', '覆盖物理学、生命科学、心理学、商业、经济等全科领域。'),
+        ('Wiley电子期刊数据库', '医学、口腔、生命科学、心理、商业、经济。'),
+        ('Elsevier SD电子期刊数据库', '经济学、计量经济学和金融，心理学，社会科学等学科。'),
+        ('SAGE回溯电子期刊数据库', '学科包含教育、心理、社会、经济管理、政治与国际关系。'),
+        ('退役士兵适应性培训承训机构采购', '课程包含国情、社情、心理学、国家政策、保密教育。'),
+        ('跳水项目教练团队服务成交公告', '参赛保障：赛前状态调整、临场指挥及心理调控指导，赛后提交技术总结。'),
         ('小学保安服务成交公告', '外貌端正心理健康无精神病记录，品行端正。'),
         ('医院安保服务项目', '服务要求：身体健康相貌端正 ，心理健康 ，仪表大方，无传染性疾病。'),
         ('医院物业服务', '办公楼、门急诊楼、住院病房和心理服务中心及司法鉴定所。'),

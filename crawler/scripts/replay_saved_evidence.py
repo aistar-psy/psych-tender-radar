@@ -73,3 +73,17 @@ for chunk in range(4):
  (cache/'pending-seeds.json').write_text(json.dumps(sorted(remaining),ensure_ascii=False,indent=2))
  print(json.dumps({**summary,'cached_seed_urls_remaining':len(remaining),'replay_chunk':chunk+1},ensure_ascii=False),flush=True)
  if len(remaining)==previous:break
+
+# Only after the continuation queue and all report copies have been saved.
+try:
+ from contextlib import redirect_stdout
+ from archive_replays import maintain
+ with redirect_stdout(sys.stderr): maintain(root/'data/reprocessed',apply=True)
+except Exception as exc:
+ print('ARCHIVE CHECK FAILED; keep all evidence and review: '+repr(exc),file=sys.stderr,flush=True)
+else:
+ try:
+  from attachment_maintenance import maintain as audit_attachments
+  audit_attachments(online=True)
+ except Exception as exc:
+  print('ATTACHMENT AUDIT FAILED; review local attachment-integrity log: '+repr(exc),file=sys.stderr,flush=True)

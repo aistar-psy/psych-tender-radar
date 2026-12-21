@@ -25,6 +25,16 @@ class ReverseSearch(unittest.TestCase):
         self.assertEqual(len(plan),len(set(r['id'] for r in plan)))
         self.assertNotEqual(schedule(cases,plan[:1])[0]['id'],plan[0]['id'])
 
+    def test_explicitly_truncated_reprint_is_not_a_second_project_number(self):
+        note='正式编号 GMZX20261207030，原线索漏末位 0。原转载编号 GMZX2026120703。'
+        self.assertEqual(identifiers(note),['GMZX20261207030'])
+        case=build([{**ROW,'summary':note}],SOURCES,[])[0]
+        self.assertNotIn('GMZX2026120703',[q['query'] for q in case['queries']])
+        self.assertEqual(identifiers('项目编号 GMZX2026120703、GMZX20261207030，另见邻校'),
+                         ['GMZX2026120703','GMZX20261207030'])
+        self.assertEqual(identifiers(note+'代理编号 ZBDL2026-001。'),
+                         ['GMZX20261207030','ZBDL2026-001'])
+
     def test_mismatched_id_and_neighbour(self):
         row={**ROW,'summary':'KDWSJJCG2026-354，与 KDWSJJCG2026-353 分开。转载'}
         self.assertEqual(identifiers(row['summary']),['KDWSJJCG2026-354'])
